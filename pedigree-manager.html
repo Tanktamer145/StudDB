@@ -1,0 +1,3108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sheep Pedigree Manager - Jembella Farm</title>
+    <style>
+        /* ============================================================================
+         * GLOBAL STYLES
+         * Base resets, typography, and body background
+         * ============================================================================ */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #e0e0e0;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* ============================================================================
+         * HEADER & NAVIGATION
+         * Top bar with title and action buttons
+         * ============================================================================ */
+        header {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            padding: 20px 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        h1 {
+            color: #fff;
+            font-size: 1.8rem;
+        }
+
+        h1 span {
+            color: #4ecdc4;
+        }
+
+        /* ============================================================================
+         * BUTTON STYLES
+         * Primary, secondary, danger, and small button variants
+         * ============================================================================ */
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: #4ecdc4;
+            color: #1a1a2e;
+        }
+
+        .btn-primary:hover {
+            background: #45b7aa;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: #fff;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 0.85rem;
+        }
+
+        /* ============================================================================
+         * ANIMAL LIST & CARDS
+         * Grid layout for displaying animal cards
+         * ============================================================================ */
+        .animal-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .animal-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .animal-card:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-3px);
+            border-color: #4ecdc4;
+        }
+
+        .animal-card h3 {
+            color: #4ecdc4;
+            margin-bottom: 5px;
+            font-size: 1.2rem;
+        }
+
+        .animal-card .animal-name {
+            color: #fff;
+            font-size: 1rem;
+            margin-bottom: 10px;
+            font-style: italic;
+        }
+
+        .animal-card p {
+            margin: 5px 0;
+            font-size: 0.9rem;
+            color: #b0b0b0;
+        }
+
+        .animal-card .tag-number {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .animal-card .sex-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+
+        .sex-male {
+            background: #3498db;
+        }
+
+        .sex-female {
+            background: #e91e63;
+        }
+
+        /* ============================================================================
+         * MODAL STYLES
+         * Overlay modals for adding/editing animals and settings
+         * ============================================================================ */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .modal-content {
+            background: #1a1a2e;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 900px;
+            width: 100%;
+            margin: 20px auto;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .modal-header h2 {
+            color: #4ecdc4;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 5px;
+        }
+
+        .close-btn:hover {
+            color: #e74c3c;
+        }
+
+        .form-section {
+            margin-bottom: 25px;
+        }
+
+        .form-section h3 {
+            color: #fff;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+            color: #b0b0b0;
+        }
+
+        .form-group input,
+        .form-group select {
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            font-size: 1rem;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #4ecdc4;
+        }
+
+        .pedigree-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 0.85rem;
+        }
+
+        .pedigree-table th {
+            background: rgba(78, 205, 196, 0.3);
+            color: #fff;
+            padding: 8px 10px;
+            text-align: center;
+            border: 1px solid rgba(78, 205, 196, 0.4);
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+
+        .pedigree-table td {
+            padding: 6px 8px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            vertical-align: middle;
+        }
+
+        .pedigree-table tr:hover td {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .pedigree-table .subject-cell {
+            font-weight: bold;
+            color: #fff;
+            background: rgba(78, 205, 196, 0.25);
+        }
+
+        .pedigree-table .sire-cell {
+            background: rgba(52, 152, 219, 0.15);
+            color: #3498db;
+            font-weight: 500;
+        }
+
+        .pedigree-table .dam-cell {
+            background: rgba(255, 107, 107, 0.15);
+            color: #ff6b6b;
+            font-weight: 500;
+        }
+
+        .pedigree-table .empty-cell {
+            background: rgba(255, 255, 255, 0.02);
+            color: #555;
+            font-style: italic;
+            font-size: 0.75rem;
+        }
+
+        .pedigree-table .gen-label {
+            font-size: 0.65rem;
+            color: #888;
+            text-transform: uppercase;
+            display: block;
+        }
+
+        .pedigree-table .tag-number {
+            display: block;
+            font-weight: 600;
+        }
+
+        .pedigree-table tr:nth-child(even) td {
+            background: rgba(255, 255, 255, 0.02);
+        }
+        
+        .tree-pedigree .gen-header {
+            background: rgba(78, 205, 196, 0.4);
+            font-size: 0.75rem;
+            padding: 6px;
+        }
+        
+        .tree-pedigree .subject-cell {
+            background: rgba(78, 205, 196, 0.3);
+        }
+        
+        .tree-pedigree .sire-cell {
+            background: rgba(52, 152, 219, 0.2);
+            border-left: 3px solid rgba(52, 152, 219, 0.5);
+        }
+        
+        .tree-pedigree .dam-cell {
+            background: rgba(255, 107, 107, 0.2);
+            border-left: 3px solid rgba(255, 107, 107, 0.5);
+        }
+        
+        .tree-pedigree .gen2 {
+            font-size: 0.8rem;
+            border-top: 2px solid rgba(78, 205, 196, 0.3);
+        }
+        
+        .tree-pedigree .row-label {
+            background: rgba(255, 255, 255, 0.03);
+            color: #666;
+            font-size: 0.7rem;
+            font-style: italic;
+            text-align: left;
+            padding-left: 8px;
+        }
+        
+        .tree-pedigree .gen2-row td {
+            background: rgba(0, 0, 0, 0.1);
+        }
+        
+        .tree-pedigree .gen1-row td.sire-cell,
+        .tree-pedigree .gen1-row td.dam-cell {
+            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* ============================================================================
+         * PEDIGREE TREE STYLES
+         * Visual tree diagram for displaying ancestor relationships
+         * ============================================================================ */
+        .pedigree-tree-container {
+            position: relative;
+            padding: 40px 20px;
+            overflow-x: auto;
+            display: flex;
+            justify-content: center;
+        }
+
+        .pedigree-tree {
+            display: flex;
+            flex-direction: row;
+            gap: 30px;
+            position: relative;
+            height: 550px;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .tree-column {
+            position: relative;
+            z-index: 1;
+            width: 110px;
+            height: 100%;
+        }
+
+        .animal-box {
+            position: absolute;
+            padding: 8px 10px;
+            border-radius: 6px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 2px solid;
+            width: 100px;
+            min-height: 45px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background: rgba(26, 26, 46, 0.8);
+        }
+
+        .animal-box:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Column 1 - Subject (centered) */
+        .tree-column:nth-child(1) .animal-box.subject {
+            left: 5px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        /* Column 2 - Sire and Dam */
+        .tree-column:nth-child(2) .animal-box.sire {
+            left: 5px;
+            top: 25%;
+            transform: translateY(-50%);
+        }
+        .tree-column:nth-child(2) .animal-box.dam {
+            left: 5px;
+            top: 75%;
+            transform: translateY(-50%);
+        }
+
+        /* Column 3 - Grandparents */
+        .tree-column:nth-child(3) .animal-box.paternal-sire {
+            left: 5px;
+            top: 6.25%;
+        }
+        .tree-column:nth-child(3) .animal-box.paternal-dam {
+            left: 5px;
+            top: 31.25%;
+        }
+        .tree-column:nth-child(3) .animal-box.maternal-sire {
+            left: 5px;
+            top:  56.25%;
+        }
+        .tree-column:nth-child(3) .animal-box.maternal-dam {
+            left: 5px;
+            top: 81.25%;
+        }
+
+        /* Column 4 - Great-grandparents */
+        .tree-column:nth-child(4) .animal-box:nth-child(1) { left: 5px; top: 0%; }
+        .tree-column:nth-child(4) .animal-box:nth-child(2) { left: 5px; top: 12.5%; }
+        .tree-column:nth-child(4) .animal-box:nth-child(3) { left: 5px; top: 25%; }
+        .tree-column:nth-child(4) .animal-box:nth-child(4) { left: 5px; top: 62.5%; }
+        .tree-column:nth-child(4) .animal-box:nth-child(5) { left: 5px; top: 50%; }
+        .tree-column:nth-child(4) .animal-box:nth-child(6) { left: 5px; top: 37.5%; }
+        .tree-column:nth-child(4) .animal-box:nth-child(7) { left: 5px; top: 75%; }
+        .tree-column:nth-child(4) .animal-box:nth-child(8) { left: 5px; top: 87.5%; }
+
+        .animal-box.subject {
+            border-color: #4ecdc4;
+            background: rgba(78, 205, 196, 0.15);
+        }
+
+        .animal-box.sire,
+        .animal-box.paternal-sire,
+        .animal-box.maternal-sire {
+            border-color: #3498db;
+            background: rgba(52, 152, 219, 0.15);
+        }
+
+        .animal-box.dam,
+        .animal-box.paternal-dam,
+        .animal-box.maternal-dam {
+            border-color: #ff6b6b;
+            background: rgba(255, 107, 107, 0.15);
+        }
+
+        .animal-box.great-gp {
+            border-color: #666;
+            background: rgba(100, 100, 100, 0.1);
+            font-size: 0.8rem;
+            padding: 6px 8px;
+            min-height: 40px;
+        }
+
+        .animal-box.great-gp.sire-line {
+            border-color: #3498db;
+            background: rgba(52, 152, 219, 0.1);
+        }
+
+        .animal-box.great-gp.dam-line {
+            border-color: #ff6b6b;
+            background: rgba(255, 107, 107, 0.1);
+        }
+
+        .animal-box .sex-icon {
+            position: absolute;
+            top: 4px;
+            right: 6px;
+            font-size: 0.7rem;
+            opacity: 0.7;
+        }
+
+        .animal-box.sire .sex-icon,
+        .animal-box.paternal-sire .sex-icon,
+        .animal-box.maternal-sire .sex-icon,
+        .animal-box.great-gp.sire-line .sex-icon {
+            color: #3498db;
+        }
+
+        .animal-box.dam .sex-icon,
+        .animal-box.paternal-dam .sex-icon,
+        .animal-box.maternal-dam .sex-icon,
+        .animal-box.great-gp.dam-line .sex-icon {
+            color: #ff6b6b;
+        }
+
+        .animal-box .tag-number {
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        .animal-box .gen-label {
+            font-size: 0.6rem;
+            color: #888;
+            text-transform: uppercase;
+            margin-bottom: 2px;
+        }
+
+        .tree-lines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .tree-lines line,
+        .tree-lines path {
+            stroke-width: 2;
+            fill: none;
+        }
+
+        .line-sire { stroke: #3498db; }
+        .line-dam { stroke: #ff6b6b; }
+        .line-neutral { stroke: #888; }
+
+        .gen-selector {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            padding: 10px 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+        }
+
+        .gen-selector label {
+            color: #b0b0b0;
+            font-size: 0.9rem;
+        }
+
+        .gen-selector select {
+            background: rgba(78, 205, 196, 0.2);
+            border: 1px solid #4ecdc4;
+            color: #4ecdc4;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+
+        .gen-selector select option {
+            background: #1a1a2e;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #888;
+        }
+
+        .empty-state h3 {
+            margin-bottom: 10px;
+            color: #b0b0b0;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        /* ============================================================================
+         * DETAIL VIEW STYLES
+         * Single animal detail view with pedigree display
+         * ============================================================================ */
+        .detail-view {
+            display: none;
+        }
+
+        .detail-view.active {
+            display: block;
+        }
+
+        .list-view.hidden {
+            display: none;
+        }
+
+        .back-link {
+            color: #4ecdc4;
+            text-decoration: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            margin-bottom: 20px;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+        }
+
+        .animal-detail-header {
+            background: rgba(78, 205, 196, 0.1);
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+        }
+
+        .animal-detail-header h2 {
+            font-size: 2rem;
+            color: #fff;
+            margin-bottom: 10px;
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .detail-item {
+            text-align: center;
+        }
+
+        .detail-item .label {
+            font-size: 0.8rem;
+            color: #888;
+            text-transform: uppercase;
+        }
+
+        .detail-item .value {
+            font-size: 1.1rem;
+            color: #fff;
+            font-weight: 500;
+        }
+
+        .pedigree-section {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            padding: 25px;
+            margin-top: 20px;
+        }
+
+        .pedigree-section h3 {
+            color: #4ecdc4;
+            margin-bottom: 20px;
+        }
+
+        .pedigree-expand-btn {
+            background: rgba(78, 205, 196, 0.2);
+            border: 1px solid #4ecdc4;
+            color: #4ecdc4;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            margin-top: 20px;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+
+        .pedigree-expand-btn:hover {
+            background: #4ecdc4;
+            color: #1a1a2e;
+        }
+
+        .pedigree-extended {
+            display: none;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .pedigree-extended.show {
+            display: block;
+        }
+
+        .pedigree-gen-header {
+            background: rgba(78, 205, 196, 0.1);
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            margin-top: 20px;
+            color: #4ecdc4;
+            font-weight: 500;
+        }
+
+        .pedigree-gen-header:first-of-type {
+            margin-top: 0;
+        }
+
+        .pedigree-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 10px;
+        }
+
+        .pedigree-node.small {
+            padding: 8px;
+            min-width: auto;
+            font-size: 0.85rem;
+        }
+
+        .pedigree-node.circular {
+            border-color: #f39c12;
+            background: rgba(243, 156, 18, 0.1);
+        }
+
+        .progress-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 2000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .progress-box {
+            background: #1a1a2e;
+            border: 1px solid #4ecdc4;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            min-width: 400px;
+        }
+
+        .progress-box h3 {
+            color: #4ecdc4;
+            margin-bottom: 20px;
+        }
+
+        .progress-bar-container {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            height: 20px;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+
+        .progress-bar {
+            background: linear-gradient(90deg, #4ecdc4, #45b7aa);
+            height: 100%;
+            transition: width 0.3s ease;
+            border-radius: 10px;
+        }
+
+        .progress-text {
+            color: #888;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            header {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .pedigree-level {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 260px;
+            height: 100vh;
+            background: rgba(26, 26, 46, 0.98);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 20px 0;
+            z-index: 100;
+            transition: transform 0.3s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar.collapsed {
+            transform: translateX(-260px);
+        }
+
+        .sidebar-header {
+            padding: 0 20px 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .sidebar-header h2 {
+            color: #4ecdc4;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .sidebar-nav {
+            flex: 1;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            color: #b0b0b0;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+        }
+
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+        }
+
+        .nav-item.active {
+            background: rgba(78, 205, 196, 0.1);
+            color: #4ecdc4;
+            border-left-color: #4ecdc4;
+        }
+
+        .nav-item .icon {
+            width: 24px;
+            margin-right: 12px;
+            font-size: 1.1rem;
+        }
+
+        .nav-divider {
+            height: 1px;
+            background: rgba(255, 255, 255, 0.1);
+            margin: 15px 20px;
+        }
+
+        .sidebar-footer {
+            padding: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 0.8rem;
+            color: #666;
+        }
+
+        .sidebar-toggle {
+            display: none;
+            position: fixed;
+            left: 10px;
+            top: 10px;
+            z-index: 200;
+            background: rgba(78, 205, 196, 0.9);
+            border: none;
+            border-radius: 8px;
+            padding: 10px 15px;
+            color: #1a1a2e;
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+
+        .main-content {
+            margin-left: 260px;
+            transition: margin-left 0.3s ease;
+        }
+
+        .main-content.expanded {
+            margin-left: 0;
+        }
+
+        .search-bar {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            padding: 12px 20px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .search-bar input {
+            flex: 1;
+            min-width: 200px;
+            background: transparent;
+            border: none;
+            color: #fff;
+            font-size: 1rem;
+            padding: 5px;
+        }
+
+        .search-bar input:focus {
+            outline: none;
+        }
+
+        .search-bar input::placeholder {
+            color: #666;
+        }
+
+        .filter-select {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 6px;
+            padding: 8px 12px;
+            color: #fff;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+
+        .filter-select option {
+            background: #1a1a2e;
+        }
+
+        /* ============================================================================
+         * PAGINATION STYLES
+         * Page navigation controls for animal list
+         * ============================================================================ */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin: 30px 0;
+        }
+
+        .pagination button {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            padding: 8px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .pagination button:hover:not(:disabled) {
+            background: rgba(78, 205, 196, 0.2);
+            border-color: #4ecdc4;
+        }
+
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .pagination .page-info {
+            color: #888;
+            font-size: 0.9rem;
+        }
+
+        .settings-section {
+            margin-bottom: 30px;
+        }
+
+        .settings-section h3 {
+            color: #4ecdc4;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .settings-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .settings-row:last-child {
+            border-bottom: none;
+        }
+
+        .settings-label {
+            color: #e0e0e0;
+        }
+
+        .settings-label small {
+            display: block;
+            color: #666;
+            font-size: 0.8rem;
+            margin-top: 3px;
+        }
+
+        .settings-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn-settings {
+            background: rgba(78, 205, 196, 0.2);
+            border: 1px solid #4ecdc4;
+            color: #4ecdc4;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .btn-settings:hover {
+            background: #4ecdc4;
+            color: #1a1a2e;
+        }
+
+        .stats-bar {
+            display: flex;
+            gap: 20px;
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-item .value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #4ecdc4;
+        }
+
+        .stat-item .label {
+            font-size: 0.8rem;
+            color: #888;
+            text-transform: uppercase;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #1a1a2e;
+            border: 1px solid #4ecdc4;
+            border-radius: 8px;
+            padding: 15px 25px;
+            color: #fff;
+            z-index: 1000;
+            animation: slideIn 0.3s ease;
+        }
+
+        .toast.success {
+            border-color: #2ecc71;
+        }
+
+        .toast.error {
+            border-color: #e74c3c;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-260px);
+            }
+
+            .sidebar.mobile-open {
+                transform: translateX(0);
+            }
+
+            .sidebar-toggle {
+                display: block;
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+
+            .search-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .search-bar input {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- ============================================================================
+     * SIDEBAR NAVIGATION
+     * Collapsible sidebar with navigation links and animal count
+     * ============================================================================ -->
+    <button class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
+    
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h2>🐑 Sheep Pedigree</h2>
+        </div>
+        
+        <nav class="sidebar-nav">
+            <a class="nav-item active" onclick="navigateTo('home')">
+                <span class="icon">🏠</span>
+                <span>Home / All Animals</span>
+            </a>
+            <a class="nav-item" onclick="showAddModal()">
+                <span class="icon">➕</span>
+                <span>Add New Animal</span>
+            </a>
+            <a class="nav-item" onclick="navigateTo('search')">
+                <span class="icon">🔍</span>
+                <span>Search</span>
+            </a>
+            
+            <div class="nav-divider"></div>
+            
+            <a class="nav-item" onclick="navigateTo('settings')">
+                <span class="icon">⚙️</span>
+                <span>Advanced Settings</span>
+            </a>
+        </nav>
+        
+        <div class="sidebar-footer">
+            <div>Version 1.0.0</div>
+            <div style="margin-top: 5px;">${animals.length} animals loaded</div>
+        </div>
+    </aside>
+    
+    <!-- ============================================================================
+     * MAIN CONTENT AREA
+     * Contains header, list view, detail view, and modals
+     * ============================================================================ -->
+    <div class="main-content" id="mainContent">
+    <div class="container">
+        <header>
+            <h1>🐑 <span>Sheep Pedigree Manager</span></h1>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn btn-secondary" onclick="navigateTo('settings')">⚙️ Settings</button>
+                <button class="btn btn-primary" onclick="showAddModal()">+ Add Animal</button>
+            </div>
+        </header>
+
+        <!-- ============================================================================
+         * LIST VIEW
+         * Grid display of animal cards with search, filter, sort, and pagination
+         * ============================================================================ -->
+        <div id="listView" class="list-view">
+            <div class="stats-bar" id="statsBar">
+                <div class="stat-item"><div class="value">0</div><div class="label">Total</div></div>
+                <div class="stat-item"><div class="value">0</div><div class="label">Males</div></div>
+                <div class="stat-item"><div class="value">0</div><div class="label">Females</div></div>
+                <div class="stat-item"><div class="value">0</div><div class="label">Showing</div></div>
+            </div>
+            
+            <div class="search-bar">
+                <input type="text" id="searchInput" placeholder="🔍 Search by tag, name, or breeder..." oninput="applyFiltersAndSort()">
+                <select class="filter-select" id="filterSelect" onchange="applyFiltersAndSort()">
+                    <option value="all">All Animals</option>
+                    <option value="male">Males Only</option>
+                    <option value="female">Females Only</option>
+                </select>
+                <select class="filter-select" id="sortSelect" onchange="applyFiltersAndSort()">
+                    <option value="tagDesc">Tag (Newest)</option>
+                    <option value="tagAsc">Tag (Oldest)</option>
+                    <option value="dobDesc">DOB (Newest)</option>
+                    <option value="dobAsc">DOB (Oldest)</option>
+                    <option value="breeder">By Breeder</option>
+                    <option value="name">By Name</option>
+                </select>
+            </div>
+            
+            <div id="animalList" class="animal-list"></div>
+            <div id="emptyState" class="empty-state">
+                <h3>No animals yet</h3>
+                <p>Click "Add Animal" or import from Google Sheets to get started</p>
+            </div>
+            <div id="pagination" class="pagination"></div>
+        </div>
+
+        <!-- ============================================================================
+         * DETAIL VIEW
+         * Single animal detail with pedigree tree diagram
+         * ============================================================================ -->
+        <div id="detailView" class="detail-view">
+            <a class="back-link" onclick="showListView()">← Back to List</a>
+            <div id="animalDetail"></div>
+        </div>
+    </div>
+
+    <!-- ============================================================================
+     * ADD/EDIT ANIMAL MODAL
+     * Form modal for creating or editing animal records
+     * ============================================================================ -->
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Add New Animal</h2>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <form id="animalForm" onsubmit="saveAnimal(event)">
+                <input type="hidden" id="editId">
+                
+                <div class="form-section">
+                    <h3>Basic Information</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Tag Number *</label>
+                            <input type="text" id="tagNo" required placeholder="e.g., 250001">
+                        </div>
+                        <div class="form-group">
+                            <label>Name</label>
+                            <input type="text" id="name" placeholder="e.g., Sally, Power, etc.">
+                        </div>
+                        <div class="form-group">
+                            <label>Breeder</label>
+                            <input type="text" id="breeder" placeholder="e.g., Jembella Farm">
+                        </div>
+                        <div class="form-group">
+                            <label>Owner</label>
+                            <input type="text" id="owner" placeholder="e.g., Owner Name">
+                        </div>
+                        <div class="form-group">
+                            <label>Sex *</label>
+                            <select id="sex" required>
+                                <option value="">Select...</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Breed</label>
+                            <input type="text" id="breed" placeholder="e.g., Australian White">
+                        </div>
+                        <div class="form-group">
+                            <label>Date of Birth</label>
+                            <input type="date" id="dob">
+                        </div>
+                        <div class="form-group">
+                            <label>Multiple Birth</label>
+                            <select id="multiple">
+                                <option value="Single">Single</option>
+                                <option value="Twin">Twin</option>
+                                <option value="Triplet">Triplet</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="grid-column: span 2;">
+                            <label>Notes</label>
+                            <input type="text" id="notes" placeholder="Any additional notes...">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h3>Pedigree (Tag Numbers)</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Sire (Father)</label>
+                            <input type="text" id="sire" placeholder="Tag No." onchange="autoFillAncestry()">
+                        </div>
+                        <div class="form-group">
+                            <label>Dam (Mother)</label>
+                            <input type="text" id="dam" placeholder="Tag No." onchange="autoFillAncestry()">
+                        </div>
+                    </div>
+                    <div class="form-grid" style="margin-top: 15px;">
+                        <div class="form-group">
+                            <label>Paternal Sire (Father's Sire)</label>
+                            <input type="text" id="paternalSire" placeholder="Tag No.">
+                        </div>
+                        <div class="form-group">
+                            <label>Paternal Dam (Father's Dam)</label>
+                            <input type="text" id="paternalDam" placeholder="Tag No.">
+                        </div>
+                        <div class="form-group">
+                            <label>Maternal Sire (Mother's Sire)</label>
+                            <input type="text" id="maternalSire" placeholder="Tag No.">
+                        </div>
+                        <div class="form-group">
+                            <label>Maternal Dam (Mother's Dam)</label>
+                            <input type="text" id="maternalDam" placeholder="Tag No.">
+                        </div>
+                    </div>
+                    <div class="form-grid" style="margin-top: 15px;">
+                        <div class="form-group">
+                            <label>P.G.Sire (P.G.Sire)</label>
+                            <input type="text" id="gp1_1" placeholder="Tag No.">
+                        </div>
+                        <div class="form-group">
+                            <label>P.G.Dam (P.G.Dam)</label>
+                            <input type="text" id="gp1_2" placeholder="Tag No.">
+                        </div>
+                        <div class="form-group">
+                            <label>P.G.Sire2 (P.G.Sire)</label>
+                            <input type="text" id="gp1_3" placeholder="Tag No.">
+                        </div>
+                        <div class="form-group">
+                            <label>P.G.Dam2 (P.G.Dam)</label>
+                            <input type="text" id="gp1_4" placeholder="Tag No.">
+                        </div>
+                        <div class="form-group">
+                            <label>M.G.Sire (M.G.Sire)</label>
+                            <input type="text" id="gp2_1" placeholder="Tag No.">
+                        </div>
+                        <div class="form-group">
+                            <label>M.G.Dam (M.G.Dam)</label>
+                            <input type="text" id="gp2_2" placeholder="Tag No.">
+                        </div>
+                        <div class="form-group">
+                            <label>M.G.Sire2 (M.G.Sire)</label>
+                            <input type="text" id="gp2_3" placeholder="Tag No.">
+                        </div>
+                        <div class="form-group">
+                            <label>M.G.Dam2 (M.G.Dam)</label>
+                            <input type="text" id="gp2_4" placeholder="Tag No.">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="action-buttons">
+                    <button type="submit" class="btn btn-primary">Save Animal</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                    <button type="button" id="deleteBtn" class="btn btn-danger" style="display:none;" onclick="deleteAnimal()">Delete</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============================================================================
+     * SETTINGS MODAL
+     * Configuration options for display and data management
+     * ============================================================================ -->
+    <div id="settingsModal" class="modal">
+        <div class="modal-content" style="max-width: 700px;">
+            <div class="modal-header">
+                <h2>⚙️ Advanced Settings</h2>
+                <button class="close-btn" onclick="closeSettingsModal()">&times;</button>
+            </div>
+            
+            <div class="settings-section">
+                <h3>📊 Display Options</h3>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Items per page
+                        <small>Number of animals shown on each page</small>
+                    </div>
+                    <select class="filter-select" id="itemsPerPage" onchange="updateSettings()">
+                        <option value="12">12</option>
+                        <option value="24" selected>24</option>
+                        <option value="48">48</option>
+                        <option value="96">96</option>
+                        <option value="0">All</option>
+                    </select>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Default Sort
+                        <small>How animals are sorted in the list</small>
+                    </div>
+                    <select class="filter-select" id="defaultSort" onchange="updateSettings()">
+                        <option value="tagDesc">Tag Number (Newest first)</option>
+                        <option value="tagAsc">Tag Number (Oldest first)</option>
+                        <option value="dobDesc">Birth Date (Newest first)</option>
+                        <option value="dobAsc">Birth Date (Oldest first)</option>
+                        <option value="breeder">By Breeder</option>
+                        <option value="name">By Name</option>
+                    </select>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Default Filter
+                        <small>Filter animals by default</small>
+                    </div>
+                    <select class="filter-select" id="defaultFilter" onchange="updateSettings()">
+                        <option value="all">All Animals</option>
+                        <option value="male">Males Only</option>
+                        <option value="female">Females Only</option>
+                    </select>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Default Breeder
+                        <small>Pre-fill breeder when adding new animal</small>
+                    </div>
+                    <input type="text" id="defaultBreeder" onchange="updateSettings()" placeholder="e.g., Jembella Farm" style="padding: 8px; border-radius: 4px; border: 1px solid #444; background: #1a1a2e; color: #fff;">
+                </div>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Default Breed
+                        <small>Pre-fill breed when adding new animal</small>
+                    </div>
+                    <input type="text" id="defaultBreed" onchange="updateSettings()" placeholder="e.g., Australian White" style="padding: 8px; border-radius: 4px; border: 1px solid #444; background: #1a1a2e; color: #fff;">
+                </div>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Logo
+                        <small>Upload image or enter URL for logo on pedigree</small>
+                    </div>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <input type="file" id="logoUpload" accept="image/*" onchange="handleLogoUpload(this)" style="color: #fff;">
+                        <input type="text" id="logoUrl" onchange="updateSettings()" placeholder="Or paste URL..." style="padding: 8px; border-radius: 4px; border: 1px solid #444; background: #1a1a2e; color: #fff; flex: 1;">
+                    </div>
+                    <div id="logoPreview" style="margin-top: 5px;"></div>
+                    <button onclick="clearLogo()" style="margin-top: 5px; padding: 4px 8px; font-size: 11px;">Clear Logo</button>
+                </div>
+            </div>
+            
+            <div class="settings-section">
+                <h3>💾 Data Management</h3>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Export as JSON
+                        <small>Download all data as a JSON file</small>
+                    </div>
+                    <button class="btn-settings" onclick="exportToJSON()">📥 Export JSON</button>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Export as CSV
+                        <small>Download all data as a CSV file</small>
+                    </div>
+                    <button class="btn-settings" onclick="exportToCSV()">📥 Export CSV</button>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Import from File
+                        <small>Load data from CSV (Google Sheets export) or JSON backup file</small>
+                    </div>
+                    <button class="btn-settings" onclick="document.getElementById('importFileInput').click()">📤 Import File</button>
+                    <input type="file" id="importFileInput" accept=".csv,.json" style="display:none" onchange="importFromFile(event)">
+                </div>
+            </div>
+            
+            <div class="settings-section">
+                <h3>📋 How to Import from Google Sheets</h3>
+                <div style="color: #b0b0b0; font-size: 0.9rem; line-height: 1.6;">
+                    <p><strong>Step 1:</strong> Open your Google Sheet</p>
+                    <p><strong>Step 2:</strong> Go to <em>File → Download → Comma-separated values (.csv)</em></p>
+                    <p><strong>Step 3:</strong> Save the CSV file to your computer</p>
+                    <p><strong>Step 4:</strong> Click "Import File" above and select your CSV</p>
+                    <p style="margin-top: 10px; color: #4ecdc4;"><strong>Note:</strong> Your CSV should have these columns: Tag Number, Birth Date, Mother Tag Number, Father Tag Number, Name, Notes, SEX, Multiple, Breeder</p>
+                </div>
+            </div>
+            
+            <div class="settings-section">
+                <h3>⚠️ Danger Zone</h3>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Clear All Data
+                        <small>Remove all animals from local storage</small>
+                    </div>
+                    <button class="btn btn-danger" onclick="clearAllData()">🗑️ Clear All</button>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Reset to Defaults
+                        <small>Clear all data AND reset all settings</small>
+                    </div>
+                    <button class="btn btn-danger" onclick="resetToDefaults()">🔄 Full Reset</button>
+                </div>
+            </div>
+            
+            <div class="settings-section">
+                <h3>ℹ️ Information</h3>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Total Animals
+                    </div>
+                    <span id="statsTotal">0</span>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Males
+                    </div>
+                    <span id="statsMales">0</span>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Females
+                    </div>
+                    <span id="statsFemales">0</span>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Last Imported
+                    </div>
+                    <span id="statsLastImport">Never</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================================
+     * JAVASCRIPT APPLICATION LOGIC
+     * All client-side functionality for the pedigree manager
+     * ============================================================================ -->
+     <script>
+        // ============================================================================
+        // GLOBAL STATE & CONFIGURATION
+        // Main data store and UI state variables
+        // ============================================================================
+        
+        // Main data array - stores all animal records from localStorage
+        let animals = JSON.parse(localStorage.getItem('sheepPedigree')) || [];
+        
+        // Current view mode: 'list' or 'detail'
+        let currentView = 'list';
+        
+        // Filtered/sorted animal list for current page display
+        let filteredAnimals = [];
+        
+        // Current page number in pagination
+        let currentPage = 1;
+        
+        // User preferences and display settings
+        let settings = JSON.parse(localStorage.getItem('pedigreeSettings')) || {
+            itemsPerPage: 24,
+            defaultSort: 'tagDesc',
+            defaultFilter: 'all',
+            defaultBreeder: '',
+            defaultBreed: '',
+            logoUrl: '',
+            logoData: ''
+        };
+        
+        // Google Sheets CSV export URL for data import
+        const GOOGLE_SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/11DIZEbJ9bTTW5y9HF_cXX8JOtCY8NWAsvQN4Oi_ggig/export?format=csv&gid=758460766';
+
+        // ============================================================================
+        // STORAGE FUNCTIONS
+        // Persist data to localStorage
+        // ============================================================================
+        
+        function saveToStorage() {
+            localStorage.setItem('sheepPedigree', JSON.stringify(animals));
+        }
+
+        function saveSettings() {
+            localStorage.setItem('pedigreeSettings', JSON.stringify(settings));
+        }
+
+        function updateSettings() {
+            settings.itemsPerPage = parseInt(document.getElementById('itemsPerPage').value);
+            settings.defaultSort = document.getElementById('defaultSort').value;
+            settings.defaultFilter = document.getElementById('defaultFilter').value;
+            settings.defaultBreeder = document.getElementById('defaultBreeder').value;
+            settings.defaultBreed = document.getElementById('defaultBreed').value;
+            settings.logoUrl = document.getElementById('logoUrl').value;
+            saveSettings();
+            applyFiltersAndSort();
+            showToast('Settings saved!', 'success');
+        }
+
+        function handleLogoUpload(input) {
+            const file = input.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    settings.logoData = e.target.result;
+                    settings.logoUrl = '';
+                    document.getElementById('logoUrl').value = '';
+                    saveSettings();
+                    loadSettings();
+                    showToast('Logo uploaded!', 'success');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function clearLogo() {
+            settings.logoData = '';
+            settings.logoUrl = '';
+            document.getElementById('logoUrl').value = '';
+            document.getElementById('logoUpload').value = '';
+            saveSettings();
+            loadSettings();
+            showToast('Logo cleared!', 'success');
+        }
+
+        function loadSettings() {
+            document.getElementById('itemsPerPage').value = settings.itemsPerPage;
+            document.getElementById('defaultSort').value = settings.defaultSort;
+            document.getElementById('defaultFilter').value = settings.defaultFilter;
+            document.getElementById('defaultBreeder').value = settings.defaultBreeder || '';
+            document.getElementById('defaultBreed').value = settings.defaultBreed || '';
+            document.getElementById('logoUrl').value = settings.logoUrl || '';
+            
+            const preview = document.getElementById('logoPreview');
+            if (settings.logoData) {
+                preview.innerHTML = '<img src="' + settings.logoData + '" style="max-height: 50px; border: 1px solid #444;">';
+            } else {
+                preview.innerHTML = '';
+            }
+        }
+
+        async function importFromGoogleSheets() {
+            try {
+                const response = await fetch(GOOGLE_SHEET_CSV_URL);
+                if (!response.ok) throw new Error('Failed to fetch data');
+                
+                const csvText = await response.text();
+                const lines = csvText.split('\n');
+                const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+                
+                const importedAnimals = [];
+                
+                for (let i = 1; i < lines.length; i++) {
+                    if (!lines[i].trim()) continue;
+                    
+                    const values = parseCSVLine(lines[i]);
+                    const row = {};
+                    headers.forEach((header, index) => {
+                        row[header] = values[index] ? values[index].trim().replace(/^"|"$/g, '') : '';
+                    });
+                    
+                    const tagNo = row['Tag Number'];
+                    if (!tagNo || tagNo === 'Tag Number') continue;
+                    
+                    const sexMap = { 'Male': 'Male', 'Female': 'Female', 'male': 'Male', 'female': 'Female' };
+                    const sex = sexMap[row['SEX']] || 'Male';
+                    
+                    let dob = '';
+                    if (row['Birth Date']) {
+                        const dateParts = row['Birth Date'].split('/');
+                        if (dateParts.length === 3) {
+                            dob = `${dateParts[2]}-${dateParts[1].padStart(2, '0')}-${dateParts[0].padStart(2, '0')}`;
+                        }
+                    }
+                    
+                    let dam = row['Mother Tag Number'] || '';
+                    let sire = row['Father Tag Number'] || '';
+                    if (dam === 'Lost Tag') dam = '';
+                    if (sire === 'Lost Tag') sire = '';
+                    
+                    importedAnimals.push({
+                        id: tagNo,
+                        tagNo: tagNo,
+                        name: row['Name'] || '',
+                        breeder: row['Breeder'] || '',
+                        sex: sex,
+                        breed: row['Breed'] || (JSON.parse(localStorage.getItem('pedigreeSettings')) || {}).defaultBreed || '',
+                        dob: dob,
+                        multiple: row['Multiple'] || 'Single',
+                        sire: sire,
+                        dam: dam,
+                        paternalSire: '',
+                        paternalDam: '',
+                        maternalSire: '',
+                        maternalDam: '',
+                        notes: row['Notes'] || '',
+                        imported: true
+                    });
+                }
+                
+                return importedAnimals;
+            } catch (error) {
+                console.error('Import error:', error);
+                return [];
+            }
+        }
+
+        // ============================================================================
+        // CSV PARSING UTILITY
+        // Handles CSV lines with quoted fields containing commas
+        // ============================================================================
+        
+        function parseCSVLine(line) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+            
+            for (let i = 0; i < line.length; i++) {
+                const char = line[i];
+                
+                if (char === '"') {
+                    inQuotes = !inQuotes;
+                } else if (char === ',' && !inQuotes) {
+                    result.push(current);
+                    current = '';
+                } else {
+                    current += char;
+                }
+            }
+            result.push(current);
+            return result;
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const mainContent = document.getElementById('mainContent');
+            sidebar.classList.toggle('mobile-open');
+            mainContent.classList.toggle('expanded');
+        }
+
+        function navigateTo(page) {
+            const sidebar = document.getElementById('sidebar');
+            const navItems = document.querySelectorAll('.nav-item');
+            navItems.forEach(item => item.classList.remove('active'));
+            
+            if (page === 'home') {
+                showListView();
+                navItems[0].classList.add('active');
+                sidebar.classList.remove('mobile-open');
+            } else if (page === 'search') {
+                showListView();
+                navItems[2].classList.add('active');
+                document.getElementById('searchInput').focus();
+                sidebar.classList.remove('mobile-open');
+            } else if (page === 'settings') {
+                openSettingsModal();
+                navItems[3].classList.add('active');
+                sidebar.classList.remove('mobile-open');
+            }
+        }
+
+        function openSettingsModal() {
+            loadSettings();
+            updateStats();
+            document.getElementById('settingsModal').classList.add('active');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settingsModal').classList.remove('active');
+        }
+
+        function updateStats() {
+            document.getElementById('statsTotal').textContent = animals.length;
+            document.getElementById('statsMales').textContent = animals.filter(a => a.sex === 'Male').length;
+            document.getElementById('statsFemales').textContent = animals.filter(a => a.sex === 'Female').length;
+            const lastImport = localStorage.getItem('lastImportTime');
+            document.getElementById('statsLastImport').textContent = lastImport ? new Date(lastImport).toLocaleString() : 'Never';
+        }
+
+        function reimportData() {
+            showToast('To import from Google Sheets: File → Download → CSV, then use "Import File"', 'info');
+        }
+
+        // ============================================================================
+        // EXPORT FUNCTIONS
+        // Download data as JSON or CSV files
+        // ============================================================================
+        
+        function exportToJSON() {
+            const dataStr = JSON.stringify(animals, null, 2);
+            downloadFile(dataStr, 'sheep_pedigree_backup.json', 'application/json');
+            showToast('JSON file downloaded!', 'success');
+        }
+
+        function exportToCSV() {
+            const headers = ['Tag Number', 'Name', 'Breeder', 'Sex', 'Breed', 'Date of Birth', 'Multiple', 'Sire', 'Dam', 'Paternal Sire', 'Paternal Dam', 'Maternal Sire', 'Maternal Dam', 'Notes'];
+            const rows = animals.map(a => [
+                a.tagNo,
+                a.name || '',
+                a.breeder || '',
+                a.sex,
+                a.breed || '',
+                a.dob || '',
+                a.multiple || 'Single',
+                a.sire || '',
+                a.dam || '',
+                a.paternalSire || '',
+                a.paternalDam || '',
+                a.maternalSire || '',
+                a.maternalDam || '',
+                a.notes || ''
+            ]);
+            
+            const csvContent = [headers, ...rows].map(row => 
+                row.map(cell => `"${(cell || '').toString().replace(/"/g, '""')}"`).join(',')
+            ).join('\n');
+            
+            downloadFile(csvContent, 'sheep_pedigree_export.csv', 'text/csv');
+            showToast('CSV file downloaded!', 'success');
+        }
+
+        function downloadFile(content, filename, type) {
+            const blob = new Blob([content], { type });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // ============================================================================
+        // FILE IMPORT FUNCTIONS
+        // Handle file upload and parse JSON/CSV data
+        // ============================================================================
+        
+        function importFromFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const fileName = file.name.toLowerCase();
+            const reader = new FileReader();
+            
+            reader.onload = async function(e) {
+                try {
+                    const content = e.target.result;
+                    
+                    if (fileName.endsWith('.json')) {
+                        await importJSONData(content);
+                    } else if (fileName.endsWith('.csv')) {
+                        await importCSVData(content);
+                    } else {
+                        showToast('Unsupported file type. Please use CSV or JSON.', 'error');
+                    }
+                } catch (err) {
+                    console.error('Import error:', err);
+                    showToast('Failed to parse file: ' + err.message, 'error');
+                }
+            };
+            
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        async function importJSONData(content) {
+            const imported = JSON.parse(content);
+            if (Array.isArray(imported)) {
+                animals = imported;
+                localStorage.setItem('lastImportTime', new Date().toISOString());
+                await buildFullPedigree();
+                saveToStorage();
+                applyFiltersAndSort();
+                updateStats();
+                showToast(`Successfully imported ${animals.length} animals from JSON!`, 'success');
+            } else {
+                throw new Error('Invalid JSON format');
+            }
+        }
+
+        async function importCSVData(content) {
+            const lines = content.split('\n').filter(line => line.trim());
+            if (lines.length < 2) {
+                throw new Error('CSV file is empty or has no data rows');
+            }
+            
+            const headers = parseCSVLine(lines[0]).map(h => h.trim().replace(/^"|"$/g, '').toLowerCase());
+            
+            const columnMap = {};
+            headers.forEach((header, index) => {
+                const h = header.toLowerCase();
+                if (h.includes('mother')) columnMap.dam = index;
+                else if (h.includes('father')) columnMap.sire = index;
+                else if (h.includes('tag') && h.includes('number')) columnMap.tagNo = index;
+                else if (h.includes('birth') || h.includes('date')) columnMap.dob = index;
+                else if (h === 'name') columnMap.name = index;
+                else if (h === 'notes') columnMap.notes = index;
+                else if (h === 'sex') columnMap.sex = index;
+                else if (h.includes('multiple')) columnMap.multiple = index;
+                else if (h.includes('breeder')) columnMap.breeder = index;
+            });
+            
+            const importedAnimals = [];
+            
+            for (let i = 1; i < lines.length; i++) {
+                const values = parseCSVLine(lines[i]);
+                
+                const tagNo = columnMap.tagNo !== undefined ? values[columnMap.tagNo] : values[0];
+                if (!tagNo || tagNo.trim() === '') continue;
+                
+                let dob = '';
+                if (columnMap.dob !== undefined && values[columnMap.dob]) {
+                    const dateStr = values[columnMap.dob].trim();
+                    const dateParts = dateStr.split('/');
+                    if (dateParts.length === 3) {
+                        dob = `${dateParts[2].padStart(4, '20')}-${dateParts[1].padStart(2, '0')}-${dateParts[0].padStart(2, '0')}`;
+                    } else if (dateParts.length === 1 && dateStr.includes('-')) {
+                        dob = dateStr;
+                    }
+                }
+                
+                let dam = columnMap.dam !== undefined ? values[columnMap.dam] : '';
+                let sire = columnMap.sire !== undefined ? values[columnMap.sire] : '';
+                if (dam === 'Lost Tag') dam = '';
+                if (sire === 'Lost Tag') sire = '';
+                
+                let sex = 'Male';
+                if (columnMap.sex !== undefined) {
+                    const sexVal = values[columnMap.sex]?.toLowerCase().trim() || '';
+                    if (sexVal === 'female') sex = 'Female';
+                }
+                
+                let multiple = 'Single';
+                if (columnMap.multiple !== undefined) {
+                    const multVal = values[columnMap.multiple]?.toLowerCase().trim() || '';
+                    if (multVal.includes('twin')) multiple = 'Twin';
+                    else if (multVal.includes('triplet')) multiple = 'Triplet';
+                }
+                
+                importedAnimals.push({
+                    id: tagNo.trim(),
+                    tagNo: tagNo.trim(),
+                    name: columnMap.name !== undefined ? values[columnMap.name]?.trim() || '' : '',
+                    breeder: columnMap.breeder !== undefined ? values[columnMap.breeder]?.trim() || '' : '',
+                    sex: sex,
+                    breed: (JSON.parse(localStorage.getItem('pedigreeSettings')) || {}).defaultBreed || '',
+                    dob: dob,
+                    multiple: multiple,
+                    sire: sire?.trim() || '',
+                    dam: dam?.trim() || '',
+                    paternalSire: '',
+                    paternalDam: '',
+                    maternalSire: '',
+                    maternalDam: '',
+                    notes: columnMap.notes !== undefined ? values[columnMap.notes]?.trim() || '' : '',
+                    imported: true
+                });
+            }
+            
+            if (importedAnimals.length === 0) {
+                throw new Error('No valid animals found in CSV');
+            }
+            
+            animals = importedAnimals;
+            saveToStorage();
+            showProgressModal('Building 6-Generation Pedigrees...', animals.length, async (updateProgress) => {
+                await buildFullPedigree(updateProgress);
+                localStorage.setItem('lastImportTime', new Date().toISOString());
+                saveToStorage();
+                applyFiltersAndSort();
+                updateStats();
+            });
+        }
+
+        function showProgressModal(message, total, callback) {
+            const overlay = document.createElement('div');
+            overlay.className = 'progress-overlay';
+            overlay.id = 'progressOverlay';
+            overlay.innerHTML = `
+                <div class="progress-box">
+                    <h3>${message}</h3>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar" id="progressBar" style="width: 0%"></div>
+                    </div>
+                    <div class="progress-text" id="progressText">0 / ${total} (0%)</div>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+            
+            return callback((current, total) => {
+                const percent = Math.round((current / total) * 100);
+                document.getElementById('progressBar').style.width = percent + '%';
+                document.getElementById('progressText').textContent = `${current} / ${total} (${percent}%)`;
+                
+                if (current >= total) {
+                    setTimeout(() => {
+                        overlay.remove();
+                        showToast(`Successfully imported ${total} animals with full pedigree!`, 'success');
+                    }, 500);
+                }
+            }).then(() => {
+                if (document.getElementById('progressOverlay')) {
+                    overlay.remove();
+                }
+            });
+        }
+
+        // ============================================================================
+        // DATA PROCESSING FUNCTIONS
+        // Calculate and populate great-grandparent ancestry fields
+        // Includes circular reference detection to prevent infinite loops
+        // ============================================================================
+        
+        async function buildFullPedigree(updateProgress) {
+            return new Promise((resolve) => {
+                const lookup = new Map();
+                animals.forEach(a => lookup.set(a.tagNo, a));
+                
+                const gen2Fields = ['gp1_1', 'gp1_2', 'gp2_1', 'gp2_2'];
+                const gen3Fields = ['gp3_1', 'gp3_2', 'gp3_3', 'gp3_4', 'gp4_1', 'gp4_2', 'gp4_3', 'gp4_4'];
+                const gen4Fields = ['gp5_1', 'gp5_2', 'gp5_3', 'gp5_4', 'gp5_5', 'gp5_6', 'gp5_7', 'gp5_8',
+                                   'gp6_1', 'gp6_2', 'gp6_3', 'gp6_4', 'gp6_5', 'gp6_6', 'gp6_7', 'gp6_8'];
+                const gen5Fields = ['gp7_1', 'gp7_2', 'gp7_3', 'gp7_4', 'gp7_5', 'gp7_6', 'gp7_7', 'gp7_8',
+                                   'gp7_9', 'gp7_10', 'gp7_11', 'gp7_12', 'gp7_13', 'gp7_14', 'gp7_15', 'gp7_16',
+                                   'gp8_1', 'gp8_2', 'gp8_3', 'gp8_4', 'gp8_5', 'gp8_6', 'gp8_7', 'gp8_8',
+                                   'gp8_9', 'gp8_10', 'gp8_11', 'gp8_12', 'gp8_13', 'gp8_14', 'gp8_15', 'gp8_16'];
+                const gen6Fields = [];
+                for (let i = 9; i <= 20; i++) {
+                    for (let j = 1; j <= 16; j++) {
+                        gen6Fields.push(`gp${i}_${j}`);
+                    }
+                }
+                
+                let processed = 0;
+                
+                // Recursively process animal's ancestry, tracking ancestor path to detect circular references
+                function processAnimal(animal, ancestorPath = new Set()) {
+                    if (animal._pedigreeBuilt) return;
+                    
+                    // Detect circular reference - animal appears in its own ancestry path
+                    if (ancestorPath.has(animal.tagNo)) {
+                        gen2Fields.forEach(f => animal[f] = 'Circular Ref');
+                        gen3Fields.forEach(f => animal[f] = 'Circular Ref');
+                        gen4Fields.forEach(f => animal[f] = 'Circular Ref');
+                        gen5Fields.forEach(f => animal[f] = 'Circular Ref');
+                        gen6Fields.forEach(f => animal[f] = 'Circular Ref');
+                        animal._pedigreeBuilt = true;
+                        return;
+                    }
+                    
+                    ancestorPath.add(animal.tagNo);
+                    
+                    // Generation 2 (grandparents) field mapping: sire/dam -> paternal/maternal grandparents
+                    const gen2Map = { sire: { sire: 'gp1_1', dam: 'gp1_2' }, dam: { sire: 'gp2_1', dam: 'gp2_2' } };
+                    
+                    // Generation 3 field mapping: grandparents -> great-grandparents
+                    const gen3Map = {
+                        'gp1_1': { sire: 'gp3_1', dam: 'gp3_2' }, 'gp1_2': { sire: 'gp3_3', dam: 'gp3_4' },
+                        'gp2_1': { sire: 'gp4_1', dam: 'gp4_2' }, 'gp2_2': { sire: 'gp4_3', dam: 'gp4_4' }
+                    };
+                    
+                    // Build dynamic mappings for generations 4-6 using array index math
+                    const gen4Map = {};
+                    gen3Fields.forEach((f, i) => {
+                        gen4Map[f] = { sire: gen4Fields[i * 2], dam: gen4Fields[i * 2 + 1] };
+                    });
+                    
+                    const gen5Map = {};
+                    gen4Fields.forEach((f, i) => {
+                        gen5Map[f] = { sire: gen5Fields[i * 2], dam: gen5Fields[i * 2 + 1] };
+                    });
+                    
+                    const gen6Map = {};
+                    gen5Fields.forEach((f, i) => {
+                        gen6Map[f] = { sire: gen6Fields[i * 2], dam: gen6Fields[i * 2 + 1] };
+                    });
+                    
+                    // Helper function to populate ancestor fields from lookup table
+                    function setAncestor(sourceField, targetField) {
+                        const ancestorTag = animal[sourceField];
+                        if (ancestorTag && ancestorTag !== 'Circular Ref' && ancestorTag !== 'Unknown') {
+                            const ancestor = lookup.get(ancestorTag);
+                            if (ancestor) {
+                                animal[targetField] = ancestor.tagNo;
+                                if (gen5Map[targetField]) {
+                                    animal[gen5Map[targetField].sire] = ancestor.sire || '';
+                                    animal[gen5Map[targetField].dam] = ancestor.dam || '';
+                                }
+                            } else {
+                                animal[targetField] = '';
+                            }
+                        }
+                    }
+                    
+                    if (animal.sire && animal.sire !== animal.tagNo) {
+                        const sire = lookup.get(animal.sire);
+                        if (sire && sire.tagNo !== animal.tagNo) {
+                            animal.gp1_1 = sire.tagNo !== animal.tagNo ? (sire.sire || '') : '';
+                            animal.gp1_2 = sire.tagNo !== animal.tagNo ? (sire.dam || '') : '';
+                            
+                            if (animal.gp1_1 && animal.gp1_1 !== animal.tagNo) {
+                                const gps = lookup.get(animal.gp1_1);
+                                if (gps && gps.tagNo !== animal.tagNo) {
+                                    animal.gp3_1 = gps.sire || '';
+                                    animal.gp3_2 = gps.dam || '';
+                                }
+                            }
+                            if (animal.gp1_2 && animal.gp1_2 !== animal.tagNo) {
+                                const gpd = lookup.get(animal.gp1_2);
+                                if (gpd && gpd.tagNo !== animal.tagNo) {
+                                    animal.gp3_3 = gpd.sire || '';
+                                    animal.gp3_4 = gpd.dam || '';
+                                }
+                            }
+                        }
+                    }
+                    
+                    if (animal.dam && animal.dam !== animal.tagNo) {
+                        const dam = lookup.get(animal.dam);
+                        if (dam && dam.tagNo !== animal.tagNo) {
+                            animal.gp2_1 = dam.tagNo !== animal.tagNo ? (dam.sire || '') : '';
+                            animal.gp2_2 = dam.tagNo !== animal.tagNo ? (dam.dam || '') : '';
+                            
+                            if (animal.gp2_1 && animal.gp2_1 !== animal.tagNo) {
+                                const gms = lookup.get(animal.gp2_1);
+                                if (gms && gms.tagNo !== animal.tagNo) {
+                                    animal.gp4_1 = gms.sire || '';
+                                    animal.gp4_2 = gms.dam || '';
+                                }
+                            }
+                            if (animal.gp2_2 && animal.gp2_2 !== animal.tagNo) {
+                                const gmd = lookup.get(animal.gp2_2);
+                                if (gmd && gmd.tagNo !== animal.tagNo) {
+                                    animal.gp4_3 = gmd.sire || '';
+                                    animal.gp4_4 = gmd.dam || '';
+                                }
+                            }
+                        }
+                    }
+                    
+                    if (animal.gp1_2 && animal.gp1_2 !== animal.tagNo) {
+                        const paternalDam = lookup.get(animal.gp1_2);
+                        if (paternalDam && paternalDam.tagNo !== animal.tagNo) {
+                            animal.gp1_3 = paternalDam.sire || '';
+                            animal.gp1_4 = paternalDam.dam || '';
+                        }
+                    }
+                    
+                    if (animal.gp2_2 && animal.gp2_2 !== animal.tagNo) {
+                        const maternalDam = lookup.get(animal.gp2_2);
+                        if (maternalDam && maternalDam.tagNo !== animal.tagNo) {
+                            animal.gp2_3 = maternalDam.sire || '';
+                            animal.gp2_4 = maternalDam.dam || '';
+                        }
+                    }
+                    
+                    gen3Fields.forEach(f => {
+                        if (animal[f] && animal[f] !== animal.tagNo && animal[f] !== 'Circular Ref') {
+                            const gp = lookup.get(animal[f]);
+                            if (gp && gp.tagNo !== animal.tagNo) {
+                                const idx = gen3Fields.indexOf(f);
+                                animal[gen4Fields[idx * 2]] = gp.sire || '';
+                                animal[gen4Fields[idx * 2 + 1]] = gp.dam || '';
+                            }
+                        }
+                    });
+                    
+                    gen4Fields.forEach(f => {
+                        if (animal[f] && animal[f] !== animal.tagNo && animal[f] !== 'Circular Ref') {
+                            const gg = lookup.get(animal[f]);
+                            if (gg && gg.tagNo !== animal.tagNo) {
+                                const idx = gen4Fields.indexOf(f);
+                                animal[gen5Fields[idx * 2]] = gg.sire || '';
+                                animal[gen5Fields[idx * 2 + 1]] = gg.dam || '';
+                            }
+                        }
+                    });
+                    
+                    gen5Fields.forEach(f => {
+                        if (animal[f] && animal[f] !== animal.tagNo && animal[f] !== 'Circular Ref') {
+                            const ggg = lookup.get(animal[f]);
+                            if (ggg && ggg.tagNo !== animal.tagNo) {
+                                const idx = gen5Fields.indexOf(f);
+                                animal[gen6Fields[idx * 2]] = ggg.sire || '';
+                                animal[gen6Fields[idx * 2 + 1]] = ggg.dam || '';
+                            }
+                        }
+                    });
+                    
+                    animal.paternalSire = animal.gp1_1 || '';
+                    animal.paternalDam = animal.gp1_2 || '';
+                    animal.maternalSire = animal.gp2_1 || '';
+                    animal.maternalDam = animal.gp2_2 || '';
+                    
+                    animal._pedigreeBuilt = true;
+                }
+                
+                // Process animals in batches to avoid blocking the UI
+                // Uses setTimeout to yield control back to browser between batches
+                function processBatch(startIdx) {
+                    const batchSize = 50;
+                    const endIdx = Math.min(startIdx + batchSize, animals.length);
+                    
+                    for (let i = startIdx; i < endIdx; i++) {
+                        processAnimal(animals[i]);
+                        processed++;
+                    }
+                    
+                    updateProgress(processed, animals.length);
+                    
+                    if (endIdx < animals.length) {
+                        setTimeout(() => processBatch(endIdx), 0);
+                    } else {
+                        resolve();
+                    }
+                }
+                
+                processBatch(0);
+            });
+        }
+
+        // ============================================================================
+        // DATA MANAGEMENT FUNCTIONS
+        // Clear all data, reset to defaults, and notification toasts
+        // ============================================================================
+        
+        function clearAllData() {
+            if (!confirm('Are you sure you want to delete ALL animals? This cannot be undone!')) return;
+            if (!confirm(' REALLY - All data will be permanently deleted!')) return;
+            
+            animals = [];
+            filteredAnimals = [];
+            localStorage.removeItem('sheepPedigree');
+            localStorage.removeItem('lastImportTime');
+            renderAnimalList();
+            closeSettingsModal();
+            showToast('All data has been cleared', 'success');
+        }
+
+        function resetToDefaults() {
+            if (!confirm('This will delete ALL data and reset ALL settings. Continue?')) return;
+            if (!confirm(' FINAL WARNING: Everything will be lost!')) return;
+            
+            localStorage.clear();
+            animals = [];
+            filteredAnimals = [];
+            settings = {
+                itemsPerPage: 24,
+                defaultSort: 'tagDesc',
+                defaultFilter: 'all'
+            };
+            loadSettings();
+            saveSettings();
+            renderAnimalList();
+            closeSettingsModal();
+            showToast('App reset to defaults', 'success');
+        }
+
+        function showToast(message, type = 'info') {
+            const existing = document.querySelector('.toast');
+            if (existing) existing.remove();
+            
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        // ============================================================================
+        // INITIALIZATION FUNCTIONS
+        // App startup, data loading, and filter/sort logic
+        // ============================================================================
+        
+        async function initializeData() {
+            if (animals.length === 0) {
+                const imported = await importFromGoogleSheets();
+                if (imported.length > 0) {
+                    animals = imported;
+                    localStorage.setItem('lastImportTime', new Date().toISOString());
+                    await buildFullPedigree();
+                    saveToStorage();
+                    console.log(`Imported ${animals.length} animals from Google Sheets`);
+                }
+            }
+            applyFiltersAndSort();
+        }
+
+        function applyFiltersAndSort() {
+            let result = [...animals];
+            
+            const filter = document.getElementById('filterSelect') ? document.getElementById('filterSelect').value : settings.defaultFilter;
+            const sort = document.getElementById('sortSelect') ? document.getElementById('sortSelect').value : settings.defaultSort;
+            const search = document.getElementById('searchInput') ? document.getElementById('searchInput').value.toLowerCase() : '';
+            
+            if (filter !== 'all') {
+                result = result.filter(a => a.sex.toLowerCase() === filter);
+            }
+            
+            if (search) {
+                result = result.filter(a => 
+                    a.tagNo.toLowerCase().includes(search) ||
+                    (a.name && a.name.toLowerCase().includes(search)) ||
+                    (a.breeder && a.breeder.toLowerCase().includes(search))
+                );
+            }
+            
+            result.sort((a, b) => {
+                switch(sort) {
+                    case 'tagDesc': return b.tagNo.localeCompare(a.tagNo, undefined, {numeric: true});
+                    case 'tagAsc': return a.tagNo.localeCompare(b.tagNo, undefined, {numeric: true});
+                    case 'dobDesc': return new Date(b.dob || 0) - new Date(a.dob || 0);
+                    case 'dobAsc': return new Date(a.dob || 0) - new Date(b.dob || 0);
+                    case 'breeder': return (a.breeder || '').localeCompare(b.breeder || '');
+                    case 'name': return (a.name || '').localeCompare(b.name || '');
+                    default: return 0;
+                }
+            });
+            
+            filteredAnimals = result;
+            currentPage = 1;
+            renderAnimalList();
+        }
+
+        // ============================================================================
+        // UI RENDERING FUNCTIONS
+        // Display animal cards, pagination, and list view
+        // ============================================================================
+        
+        function renderAnimalList() {
+            const listEl = document.getElementById('animalList');
+            const emptyEl = document.getElementById('emptyState');
+            const statsEl = document.getElementById('statsBar');
+            const paginationEl = document.getElementById('pagination');
+            
+            if (filteredAnimals.length === 0) {
+                listEl.innerHTML = '';
+                emptyEl.style.display = 'block';
+                emptyEl.innerHTML = '<h3>No animals found</h3><p>Try adjusting your search or filters</p>';
+                if (paginationEl) paginationEl.style.display = 'none';
+                return;
+            }
+            
+            emptyEl.style.display = 'none';
+            
+            let pageAnimals = filteredAnimals;
+            let totalPages = 1;
+            
+            if (settings.itemsPerPage > 0) {
+                totalPages = Math.ceil(filteredAnimals.length / settings.itemsPerPage);
+                const start = (currentPage - 1) * settings.itemsPerPage;
+                pageAnimals = filteredAnimals.slice(start, start + settings.itemsPerPage);
+            }
+            
+            listEl.innerHTML = pageAnimals.map(animal => `
+                <div class="animal-card" onclick="viewAnimal('${animal.id}')">
+                    <span class="tag-number">${animal.tagNo}</span>
+                    <span class="sex-badge sex-${animal.sex.toLowerCase()}">${animal.sex}</span>
+                    ${animal.name ? `<div class="animal-name">"${animal.name}"</div>` : ''}
+                    <h3>${animal.breed || 'Unknown Breed'}</h3>
+                    <p><strong>Breeder:</strong> ${animal.breeder || 'N/A'}</p>
+                    <p><strong>DOB:</strong> ${animal.dob ? formatDate(animal.dob) : 'N/A'}</p>
+                    <p><strong>Multiple:</strong> ${animal.multiple || 'Single'}</p>
+                    <div class="action-buttons">
+                        <button class="btn btn-secondary btn-small" onclick="event.stopPropagation(); editAnimal('${animal.id}')">Edit</button>
+                    </div>
+                </div>
+            `).join('');
+            
+            if (statsEl) {
+                const males = animals.filter(a => a.sex === 'Male').length;
+                const females = animals.filter(a => a.sex === 'Female').length;
+                statsEl.innerHTML = `
+                    <div class="stat-item"><div class="value">${animals.length}</div><div class="label">Total</div></div>
+                    <div class="stat-item"><div class="value">${males}</div><div class="label">Males</div></div>
+                    <div class="stat-item"><div class="value">${females}</div><div class="label">Females</div></div>
+                    <div class="stat-item"><div class="value">${filteredAnimals.length}</div><div class="label">Showing</div></div>
+                `;
+            }
+            
+            if (paginationEl) {
+                if (settings.itemsPerPage > 0 && totalPages > 1) {
+                    paginationEl.style.display = 'flex';
+                    paginationEl.innerHTML = `
+                        <button onclick="changePage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>← Prev</button>
+                        <span class="page-info">Page ${currentPage} of ${totalPages}</span>
+                        <button onclick="changePage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>Next →</button>
+                    `;
+                } else {
+                    paginationEl.style.display = 'none';
+                }
+            }
+        }
+
+        function changePage(page) {
+            const totalPages = Math.ceil(filteredAnimals.length / settings.itemsPerPage);
+            if (page >= 1 && page <= totalPages) {
+                currentPage = page;
+                renderAnimalList();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return 'N/A';
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('en-AU');
+        }
+
+        // ============================================================================
+        // ANIMAL CRUD OPERATIONS
+        // Create, read, update, and delete animal records
+        // ============================================================================
+        
+        function showAddModal() {
+            document.getElementById('modalTitle').textContent = 'Add New Animal';
+            document.getElementById('animalForm').reset();
+            document.getElementById('editId').value = '';
+            document.getElementById('deleteBtn').style.display = 'none';
+            
+            // Pre-fill default breeder and breed from settings
+            if (settings.defaultBreeder) {
+                document.getElementById('breeder').value = settings.defaultBreeder;
+            }
+            if (settings.defaultBreed) {
+                document.getElementById('breed').value = settings.defaultBreed;
+            }
+            
+            document.getElementById('addModal').classList.add('active');
+        }
+
+        function editAnimal(id) {
+            const animal = animals.find(a => a.id === id);
+            if (!animal) return;
+            
+            document.getElementById('modalTitle').textContent = 'Edit Animal';
+            document.getElementById('editId').value = id;
+            document.getElementById('tagNo').value = animal.tagNo || '';
+            document.getElementById('name').value = animal.name || '';
+            document.getElementById('breeder').value = animal.breeder || '';
+            document.getElementById('owner').value = animal.owner || '';
+            document.getElementById('sex').value = animal.sex || '';
+            document.getElementById('breed').value = animal.breed || '';
+            document.getElementById('dob').value = animal.dob || '';
+            document.getElementById('multiple').value = animal.multiple || 'Single';
+            document.getElementById('sire').value = animal.sire || '';
+            document.getElementById('dam').value = animal.dam || '';
+            document.getElementById('paternalSire').value = animal.paternalSire || '';
+            document.getElementById('paternalDam').value = animal.paternalDam || '';
+            document.getElementById('maternalSire').value = animal.maternalSire || '';
+            document.getElementById('maternalDam').value = animal.maternalDam || '';
+            document.getElementById('gp1_1').value = animal.gp1_1 || '';
+            document.getElementById('gp1_2').value = animal.gp1_2 || '';
+            document.getElementById('gp1_3').value = animal.gp1_3 || '';
+            document.getElementById('gp1_4').value = animal.gp1_4 || '';
+            document.getElementById('gp2_1').value = animal.gp2_1 || '';
+            document.getElementById('gp2_2').value = animal.gp2_2 || '';
+            document.getElementById('gp2_3').value = animal.gp2_3 || '';
+            document.getElementById('gp2_4').value = animal.gp2_4 || '';
+            document.getElementById('notes').value = animal.notes || '';
+            document.getElementById('deleteBtn').style.display = 'block';
+            document.getElementById('addModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('addModal').classList.remove('active');
+        }
+
+        function autoFillAncestry() {
+            const sireTag = document.getElementById('sire').value;
+            const damTag = document.getElementById('dam').value;
+            
+            if (sireTag) {
+                const sire = animals.find(a => a.tagNo === sireTag);
+                if (sire) {
+                    document.getElementById('paternalSire').value = sire.sire || '';
+                    document.getElementById('paternalDam').value = sire.dam || '';
+                    
+                    if (sire.gp1_1) document.getElementById('gp1_1').value = sire.gp1_1;
+                    if (sire.gp1_2) document.getElementById('gp1_2').value = sire.gp1_2;
+                    if (sire.gp1_3) document.getElementById('gp1_3').value = sire.gp1_3;
+                    if (sire.gp1_4) document.getElementById('gp1_4').value = sire.gp1_4;
+                }
+            }
+            
+            if (damTag) {
+                const dam = animals.find(a => a.tagNo === damTag);
+                if (dam) {
+                    document.getElementById('maternalSire').value = dam.sire || '';
+                    document.getElementById('maternalDam').value = dam.dam || '';
+                    
+                    if (dam.gp2_1) document.getElementById('gp2_1').value = dam.gp2_1;
+                    if (dam.gp2_2) document.getElementById('gp2_2').value = dam.gp2_2;
+                    if (dam.gp2_3) document.getElementById('gp2_3').value = dam.gp2_3;
+                    if (dam.gp2_4) document.getElementById('gp2_4').value = dam.gp2_4;
+                }
+            }
+        }
+
+        async function saveAnimal(event) {
+            event.preventDefault();
+            
+            const id = document.getElementById('editId').value;
+            const tagNo = document.getElementById('tagNo').value;
+            const existingAnimal = id ? animals.find(a => a.id === id) : null;
+            
+            const gen3Fields = ['gp3_1', 'gp3_2', 'gp3_3', 'gp3_4', 'gp4_1', 'gp4_2', 'gp4_3', 'gp4_4'];
+            const gen4Fields = ['gp5_1', 'gp5_2', 'gp5_3', 'gp5_4', 'gp5_5', 'gp5_6', 'gp5_7', 'gp5_8',
+                              'gp6_1', 'gp6_2', 'gp6_3', 'gp6_4', 'gp6_5', 'gp6_6', 'gp6_7', 'gp6_8'];
+            const gen5Fields = ['gp7_1', 'gp7_2', 'gp7_3', 'gp7_4', 'gp7_5', 'gp7_6', 'gp7_7', 'gp7_8',
+                              'gp7_9', 'gp7_10', 'gp7_11', 'gp7_12', 'gp7_13', 'gp7_14', 'gp7_15', 'gp7_16',
+                              'gp8_1', 'gp8_2', 'gp8_3', 'gp8_4', 'gp8_5', 'gp8_6', 'gp8_7', 'gp8_8',
+                              'gp8_9', 'gp8_10', 'gp8_11', 'gp8_12', 'gp8_13', 'gp8_14', 'gp8_15', 'gp8_16'];
+            const gen6Fields = [];
+            for (let i = 9; i <= 20; i++) {
+                for (let j = 1; j <= 16; j++) {
+                    gen6Fields.push(`gp${i}_${j}`);
+                }
+            }
+            
+            const animalData = {
+                id: id || tagNo,
+                tagNo: tagNo,
+                name: document.getElementById('name').value,
+                breeder: document.getElementById('breeder').value,
+                owner: document.getElementById('owner') ? document.getElementById('owner').value : '',
+                sex: document.getElementById('sex').value,
+                breed: document.getElementById('breed').value,
+                dob: document.getElementById('dob').value,
+                multiple: document.getElementById('multiple').value,
+                sire: document.getElementById('sire').value,
+                dam: document.getElementById('dam').value,
+                paternalSire: document.getElementById('paternalSire').value,
+                paternalDam: document.getElementById('paternalDam').value,
+                maternalSire: document.getElementById('maternalSire').value,
+                maternalDam: document.getElementById('maternalDam').value,
+                notes: document.getElementById('notes').value,
+                gp1_1: document.getElementById('gp1_1').value || (existingAnimal ? existingAnimal.gp1_1 : '') || '',
+                gp1_2: document.getElementById('gp1_2').value || (existingAnimal ? existingAnimal.gp1_2 : '') || '',
+                gp1_3: document.getElementById('gp1_3').value || (existingAnimal ? existingAnimal.gp1_3 : '') || '',
+                gp1_4: document.getElementById('gp1_4').value || (existingAnimal ? existingAnimal.gp1_4 : '') || '',
+                gp2_1: document.getElementById('gp2_1').value || (existingAnimal ? existingAnimal.gp2_1 : '') || '',
+                gp2_2: document.getElementById('gp2_2').value || (existingAnimal ? existingAnimal.gp2_2 : '') || '',
+                gp2_3: document.getElementById('gp2_3').value || (existingAnimal ? existingAnimal.gp2_3 : '') || '',
+                gp2_4: document.getElementById('gp2_4').value || (existingAnimal ? existingAnimal.gp2_4 : '') || ''
+            };
+            
+            gen3Fields.forEach(f => {
+                animalData[f] = existingAnimal ? (existingAnimal[f] || '') : '';
+            });
+            gen4Fields.forEach(f => {
+                animalData[f] = existingAnimal ? (existingAnimal[f] || '') : '';
+            });
+            gen5Fields.forEach(f => {
+                animalData[f] = existingAnimal ? (existingAnimal[f] || '') : '';
+            });
+            gen6Fields.forEach(f => {
+                animalData[f] = existingAnimal ? (existingAnimal[f] || '') : '';
+            });
+            
+            if (id) {
+                const index = animals.findIndex(a => a.id === id);
+                animals[index] = animalData;
+            } else {
+                animals.push(animalData);
+            }
+            
+            saveToStorage();
+            
+            await buildFullPedigree();
+            saveToStorage();
+            
+            closeModal();
+            renderAnimalList();
+            
+            if (currentView === 'detail') {
+                viewAnimal(animalData.id);
+            }
+        }
+
+        function deleteAnimal() {
+            const id = document.getElementById('editId').value;
+            if (confirm('Are you sure you want to delete this animal?')) {
+                animals = animals.filter(a => a.id !== id);
+                saveToStorage();
+                closeModal();
+                showListView();
+                renderAnimalList();
+            }
+        }
+
+        // ============================================================================
+        // PEDIGREE TREE DISPLAY FUNCTIONS
+        // Build and render the visual pedigree tree diagram
+        // Includes helper functions for sex icons and animal box generation
+        // ============================================================================
+        
+        function viewAnimal(id) {
+            const animal = animals.find(a => a.id === id);
+            if (!animal) return;
+            
+            currentView = 'detail';
+            document.getElementById('listView').classList.add('hidden');
+            document.getElementById('detailView').classList.add('active');
+            
+            const nameDisplay = animal.name ? `<div style="color: #888; font-style: italic; margin-bottom: 5px;">"${animal.name}"</div>` : '';
+            
+            function getSexIcon(sex) {
+                return sex === 'Male' ? '♂' : '♀';
+            }
+            
+            // Look up animal's sex by tag number or ID for display icon
+            function getAnimalSex(tagNo) {
+                const found = animals.find(a => a.tagNo === tagNo || a.id === tagNo);
+                return found ? found.sex : '';
+            }
+            
+            // Build HTML for an animal box in the pedigree tree
+            // Returns empty placeholder if no tag number, otherwise renders clickable animal box
+            function buildAnimalBox(tagNo, className, label) {
+                if (!tagNo || tagNo === '?' || tagNo === '') {
+                    return `<div class="animal-box ${className} empty">
+                        <span class="gen-label">${label}</span>
+                        <span class="tag-number">-</span>
+                    </div>`;
+                }
+                const sex = getAnimalSex(tagNo);
+                const sexIcon = getSexIcon(sex);
+                return `<div class="animal-box ${className}" onclick="viewAnimal('${tagNo}')" title="Click to view">
+                    <span class="sex-icon">${sexIcon}</span>
+                    <span class="gen-label">${label}</span>
+                    <span class="tag-number">${tagNo}</span>
+                </div>`;
+            }
+            
+            const sire = animal.sire || '';
+            const dam = animal.dam || '';
+            const paternalSire = animal.paternalSire || '';
+            const paternalDam = animal.paternalDam || '';
+            const maternalSire = animal.maternalSire || '';
+            const maternalDam = animal.maternalDam || '';
+            
+            const gp1_1 = animal.gp1_1 || '';
+            const gp1_2 = animal.gp1_2 || '';
+            const gp1_3 = animal.gp1_3 || '';
+            const gp1_4 = animal.gp1_4 || '';
+            const gp2_1 = animal.gp2_1 || '';
+            const gp2_2 = animal.gp2_2 || '';
+            const gp2_3 = animal.gp2_3 || '';
+            const gp2_4 = animal.gp2_4 || '';
+            const gp3_1 = animal.gp3_1 || '';
+            const gp3_2 = animal.gp3_2 || '';
+            const gp3_3 = animal.gp3_3 || '';
+            const gp3_4 = animal.gp3_4 || '';
+            const gp4_1 = animal.gp4_1 || '';
+            const gp4_2 = animal.gp4_2 || '';
+            const gp4_3 = animal.gp4_3 || '';
+            const gp4_4 = animal.gp4_4 || '';
+            
+            const sexIcon = getSexIcon(animal.sex);
+            
+            const pedigreeTree = `
+                <div class="pedigree-tree-container">
+                    <svg class="tree-lines" id="treeLines"></svg>
+                    <div class="pedigree-tree" id="pedigreeTree">
+                        <div class="tree-column">
+                            <div class="animal-box subject">
+                                <span class="sex-icon">${sexIcon}</span>
+                                <span class="gen-label">Subject</span>
+                                <span class="tag-number">${animal.tagNo}</span>
+                            </div>
+                        </div>
+                        <div class="tree-column">
+                            ${buildAnimalBox(sire, 'sire', 'Sire')}
+                            ${buildAnimalBox(dam, 'dam', 'Dam')}
+                        </div>
+                        <div class="tree-column">
+                            ${buildAnimalBox(paternalSire, 'paternal-sire', 'P.Sire')}
+                            ${buildAnimalBox(paternalDam, 'paternal-dam', 'P.Dam')}
+                            ${buildAnimalBox(maternalSire, 'maternal-sire', 'M.Sire')}
+                            ${buildAnimalBox(maternalDam, 'maternal-dam', 'M.Dam')}
+                        </div>
+                        <div class="tree-column">
+                            ${buildAnimalBox(animal.gp3_1 || '', 'great-gp', 'P.P.Sire')}
+                            ${buildAnimalBox(animal.gp3_2 || '', 'great-gp', 'P.P.Dam')}
+                            ${buildAnimalBox(animal.gp4_1 || '', 'great-gp', 'P.M.Sire')}
+                            ${buildAnimalBox(animal.gp4_2 || '', 'great-gp', 'P.M.Dam')}
+                            ${buildAnimalBox(animal.gp3_3 || '', 'great-gp', 'M.P.Sire')}
+                            ${buildAnimalBox(animal.gp3_4 || '', 'great-gp', 'M.P.Dam')}
+                            ${buildAnimalBox(animal.gp4_3 || '', 'great-gp', 'M.M.Sire')}
+                            ${buildAnimalBox(animal.gp4_4 || '', 'great-gp', 'M.M.Dam')}
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('animalDetail').innerHTML = `
+                <div class="animal-detail-header">
+                    <h2>${animal.tagNo} <span class="sex-badge sex-${animal.sex.toLowerCase()}">${animal.sex}</span></h2>
+                    ${nameDisplay}
+                    <p style="color: #4ecdc4; font-size: 1.1rem;">${animal.breed || 'Unknown Breed'}</p>
+                    <div class="detail-grid">
+                        <div class="detail-item">
+                            <div class="label">Breeder</div>
+                            <div class="value">${animal.breeder || 'N/A'}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="label">Date of Birth</div>
+                            <div class="value">${formatDate(animal.dob)}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="label">Multiple</div>
+                            <div class="value">${animal.multiple || 'Single'}</div>
+                        </div>
+                    </div>
+                    ${animal.notes ? `<div style="margin-top: 15px; padding: 10px; background: rgba(255,255,255,0.05); border-radius: 8px;"><strong>Notes:</strong> ${animal.notes}</div>` : ''}
+                </div>
+                
+                <button class="btn btn-secondary" onclick="editAnimal('${animal.id}')" style="margin-bottom: 20px; margin-right: 10px;">Edit Animal</button>
+                <button class="btn" onclick="printPedigree('${animal.id}')" style="margin-bottom: 20px;">Print Pedigree</button>
+                
+                <div class="pedigree-section">
+                    <h3>Pedigree</h3>
+                    ${pedigreeTree}
+                </div>
+            `;
+            
+            setTimeout(drawTreeLines, 100);
+        }
+
+        // Print pedigree certificate
+        function printPedigree(id) {
+            const animal = animals.find(a => a.id === id);
+            if (!animal) return;
+
+            const getAnimal = (tagNo) => animals.find(a => a.id === tagNo);
+
+            const sire = getAnimal(animal.sire);
+            const dam = getAnimal(animal.dam);
+            const paternalSire = getAnimal(animal.paternalSire);
+            const paternalDam = getAnimal(animal.paternalDam);
+            const maternalSire = getAnimal(animal.maternalSire);
+            const maternalDam = getAnimal(animal.maternalDam);
+
+            const gp1_1 = getAnimal(animal.gp1_1);
+            const gp1_2 = getAnimal(animal.gp1_2);
+            const gp1_3 = getAnimal(animal.gp1_3);
+            const gp1_4 = getAnimal(animal.gp1_4);
+            const gp2_1 = getAnimal(animal.gp2_1);
+            const gp2_2 = getAnimal(animal.gp2_2);
+            const gp2_3 = getAnimal(animal.gp2_3);
+            const gp2_4 = getAnimal(animal.gp2_4);
+
+            const formatDate = (dateStr) => {
+                if (!dateStr) return '';
+                const parts = dateStr.split('-');
+                if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
+                return dateStr;
+            };
+
+            const renderAnimalBox = (a, label) => {
+                if (!a) return `<div class="animal-box empty">Unknown</div>`;
+                return `<div class="animal-box"><span class="tag">${a.tagNo}</span>${a.name ? `<span class="name">${a.name}</span>` : ''}</div>`;
+            };
+
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Pedigree Certificate - ${animal.tagNo}</title>
+                    <style>
+                        * { margin: 0; padding: 0; box-sizing: border-box; }
+                        @page {
+                            size: A4 landscape;
+                            margin: 8mm;
+                        }
+                        body { font-family: Arial, sans-serif; padding: 5px; background: #f5f5f5; }
+                        .certificate {
+                            width: 100%;
+                            max-width: 100%;
+                            margin: 0 auto;
+                            background: #fff;
+                            border: 2px solid #333;
+                            padding: 15px;
+                            padding-top: 100px;
+                            min-height: 100vh;
+                        }
+                        .title {
+                            text-align: center;
+                            font-size: 20px;
+                            font-weight: bold;
+                            margin-bottom: 5px;
+                            color: #333;
+                            text-transform: uppercase;
+                            letter-spacing: 2px;
+                        }
+                        .logo-container {
+                            position: absolute;
+                            top: 15px;
+                            left: 15px;
+                        }
+                        .logo-container img {
+                            max-height: 80px;
+                            max-width: 250px;
+                        }
+                        .certificate {
+                            position: relative;
+                            width: 100%;
+                            max-width: 100%;
+                            margin: 0 auto;
+                            background: #fff;
+                            border: 2px solid #333;
+                            padding: 15px;
+                            padding-top: 70px;
+                        }
+                        .animal-name {
+                            text-align: center;
+                            font-size: 16px;
+                            font-weight: bold;
+                            margin-bottom: 10px;
+                            color: #222;
+                            font-style: italic;
+                        }
+                        .info-grid {
+                            display: grid;
+                            grid-template-columns: repeat(5, 1fr);
+                            gap: 10px;
+                            margin-bottom: 15px;
+                            padding: 8px;
+                            background: #fafafa;
+                            border: 1px solid #ddd;
+                        }
+                        .info-item {
+                            display: flex;
+                            flex-direction: column;
+                            text-align: center;
+                        }
+                        .info-label {
+                            font-size: 8px;
+                            color: #666;
+                            text-transform: uppercase;
+                            margin-bottom: 1px;
+                        }
+                        .info-value {
+                            font-size: 11px;
+                            font-weight: bold;
+                            color: #333;
+                        }
+                        .pedigree-table {
+                            margin-top: 20px;
+                            border-collapse: collapse;
+                            width: 100%;
+                        }
+                        .pedigree-table td {
+                            border: 1px solid #333;
+                            padding: 12px 15px;
+                            text-align: center;
+                            font-size: 13px;
+                            vertical-align: middle;
+                            min-height: 40px;
+                        }
+                        .pedigree-table td.sire-line {
+                            background: #fff;
+                        }
+                        .pedigree-table td.dam-line {
+                            background: #fff;
+                        }
+                        .pedigree-table td.subject {
+                            background: #fff;
+                            border-color: #333;
+                            font-weight: bold;
+                            border-width: 2px;
+                        }
+                        .pedigree-table td .label {
+                            font-size: 7px;
+                            color: #888;
+                            text-transform: uppercase;
+                            display: block;
+                            margin-bottom: 2px;
+                        }
+                        .pedigree-table td .tag { font-weight: bold; display: block; font-size: 14px; }
+                        .pedigree-table td .name { font-size: 10px; color: #666; font-style: italic; }
+                        .pedigree-table td.empty {
+                            background: #f5f5f5;
+                            color: #999;
+                            font-style: italic;
+                        }
+                        @media print {
+                            body { background: #fff; padding: 0; }
+                            .certificate { box-shadow: none; border-width: 1px; }
+                            .pedigree-table { page-break-inside: avoid; }
+                        }
+                    </style>
+                </head>
+                <body>
+                    <div class="certificate">
+                        ${(settings.logoUrl || settings.logoData) ? `<div class="logo-container"><img src="${settings.logoData || settings.logoUrl}" alt="Logo"></div>` : ''}
+                        <div class="title">Pedigree Certificate</div>
+                        <div class="animal-name">${animal.tagNo}</div>
+                        
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <span class="info-label">Breed</span>
+                                <span class="info-value">${animal.breed || '-'}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Sex</span>
+                                <span class="info-value">${animal.sex || '-'}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Birth Date</span>
+                                <span class="info-value">${formatDate(animal.dob)}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Breeder</span>
+                                <span class="info-value">${animal.breeder || '-'}</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">Multiple</span>
+                                <span class="info-value">${animal.multiple || 'Single'}</span>
+                            </div>
+                        </div>
+
+                        <table class="pedigree-table">
+                            <tr>
+                                <td rowspan="8" class="subject">
+                                    <span class="label">Subject</span>
+                                    <span class="tag">${animal.tagNo}</span>
+                                </td>
+                                <td rowspan="4" class="sire-line">
+                                    <span class="label">Sire</span>
+                                    <span class="tag">${sire ? sire.tagNo : 'Unknown'}</span>
+                                </td>
+                                <td rowspan="2" class="sire-line">
+                                    <span class="label">P.Sire</span>
+                                    <span class="tag">${paternalSire ? paternalSire.tagNo : 'Unknown'}</span>
+                                </td>
+                                <td class="sire-line"><span class="label">P.P.Sire</span>${gp1_1 ? gp1_1.tagNo : 'Unknown'}</td>
+                                <td class="dam-line"><span class="label">P.P.Dam</span>${gp1_2 ? gp1_2.tagNo : 'Unknown'}</td>
+                            </tr>
+                            <tr>
+                                <td class="sire-line"><span class="label">P.M.Sire</span>${gp1_3 ? gp1_3.tagNo : 'Unknown'}</td>
+                                <td class="dam-line"><span class="label">P.M.Dam</span>${gp1_4 ? gp1_4.tagNo : 'Unknown'}</td>
+                            </tr>
+                            <tr>
+                                <td rowspan="2" class="dam-line">
+                                    <span class="label">P.Dam</span>
+                                    <span class="tag">${paternalDam ? paternalDam.tagNo : 'Unknown'}</span>
+                                </td>
+                                <td colspan="2"></td>
+                            </tr>
+                            <tr>
+                                <td colspan="2"></td>
+                            </tr>
+                            <tr>
+                                <td rowspan="4" class="dam-line">
+                                    <span class="label">Dam</span>
+                                    <span class="tag">${dam ? dam.tagNo : 'Unknown'}</span>
+                                </td>
+                                <td rowspan="2" class="sire-line">
+                                    <span class="label">M.Sire</span>
+                                    <span class="tag">${maternalSire ? maternalSire.tagNo : 'Unknown'}</span>
+                                </td>
+                                <td class="sire-line"><span class="label">M.P.Sire</span>${gp2_1 ? gp2_1.tagNo : 'Unknown'}</td>
+                                <td class="dam-line"><span class="label">M.P.Dam</span>${gp2_2 ? gp2_2.tagNo : 'Unknown'}</td>
+                            </tr>
+                            <tr>
+                                <td class="sire-line"><span class="label">M.M.Sire</span>${gp2_3 ? gp2_3.tagNo : 'Unknown'}</td>
+                                <td class="dam-line"><span class="label">M.M.Dam</span>${gp2_4 ? gp2_4.tagNo : 'Unknown'}</td>
+                            </tr>
+                            <tr>
+                                <td rowspan="2" class="dam-line">
+                                    <span class="label">M.Dam</span>
+                                    <span class="tag">${maternalDam ? maternalDam.tagNo : 'Unknown'}</span>
+                                </td>
+                                <td colspan="2"></td>
+                            </tr>
+                            <tr>
+                                <td colspan="2"></td>
+                            </tr>
+                        </table>
+                    </div>
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+        }
+
+        // Draw SVG lines connecting animal boxes in the pedigree tree
+        // Uses L-shaped paths (horizontal then vertical) for clean connections
+        function drawTreeLines() {
+            const svg = document.getElementById('treeLines');
+            const tree = document.getElementById('pedigreeTree');
+            const container = document.querySelector('.pedigree-tree-container');
+            if (!svg || !tree || !container) return;
+            
+            // Size SVG to match container
+            const containerRect = container.getBoundingClientRect();
+            svg.setAttribute('width', containerRect.width);
+            svg.setAttribute('height', containerRect.height);
+            svg.innerHTML = '';
+            
+            const columns = tree.querySelectorAll('.tree-column');
+            if (columns.length < 4) return;
+            
+            // Calculate center point of an element relative to container
+            function getCenter(element) {
+                if (!element) return null;
+                const rect = element.getBoundingClientRect();
+                return {
+                    x: rect.left - containerRect.left + rect.width / 2,
+                    y: rect.top - containerRect.top + rect.height / 2
+                };
+            }
+            
+            // Draw L-shaped SVG path connecting two points
+            // className determines line style (sire line = solid, dam line = dashed)
+            function drawLine(from, to, className) {
+                if (!from || !to) return '';
+                const midX = (from.x + to.x) / 2;
+                return `<path d="M ${from.x} ${from.y} L ${midX} ${from.y} L ${midX} ${to.y} L ${to.x} ${to.y}" class="${className}"/>`;
+            }
+            
+            const subject = columns[0].querySelector('.animal-box.subject');
+            const sire = columns[1].querySelector('.animal-box.sire');
+            const dam = columns[1].querySelector('.animal-box.dam');
+            const paternalSire = columns[2].querySelector('.animal-box.paternal-sire:not(.empty)');
+            const paternalDam = columns[2].querySelector('.animal-box.paternal-dam:not(.empty)');
+            const maternalSire = columns[2].querySelector('.animal-box.maternal-sire:not(.empty)');
+            const maternalDam = columns[2].querySelector('.animal-box.maternal-dam:not(.empty)');
+            const gps = columns[3].querySelectorAll('.animal-box.great-gp:not(.empty)');
+            
+            let lines = '';
+            
+            if (subject && sire) lines += drawLine(getCenter(subject), getCenter(sire), 'line-sire');
+            if (subject && dam) lines += drawLine(getCenter(subject), getCenter(dam), 'line-dam');
+            
+            if (sire && paternalSire) lines += drawLine(getCenter(sire), getCenter(paternalSire), 'line-sire');
+            if (sire && paternalDam) lines += drawLine(getCenter(sire), getCenter(paternalDam), 'line-dam');
+            
+            if (dam && maternalSire) lines += drawLine(getCenter(dam), getCenter(maternalSire), 'line-sire');
+            if (dam && maternalDam) lines += drawLine(getCenter(dam), getCenter(maternalDam), 'line-dam');
+            
+            if (paternalSire && gps[0]) lines += drawLine(getCenter(paternalSire), getCenter(gps[0]), 'line-sire');
+            if (paternalSire && gps[1]) lines += drawLine(getCenter(paternalSire), getCenter(gps[1]), 'line-dam');
+            
+            if (paternalDam && gps[2]) lines += drawLine(getCenter(paternalDam), getCenter(gps[2]), 'line-sire');
+            if (paternalDam && gps[3]) lines += drawLine(getCenter(paternalDam), getCenter(gps[3]), 'line-dam');
+            
+            if (maternalSire && gps[4]) lines += drawLine(getCenter(maternalSire), getCenter(gps[4]), 'line-sire');
+            if (maternalSire && gps[5]) lines += drawLine(getCenter(maternalSire), getCenter(gps[5]), 'line-dam');
+            
+            if (maternalDam && gps[6]) lines += drawLine(getCenter(maternalDam), getCenter(gps[6]), 'line-sire');
+            if (maternalDam && gps[7]) lines += drawLine(getCenter(maternalDam), getCenter(gps[7]), 'line-dam');
+            
+            svg.innerHTML = lines;
+        }
+
+        // ============================================================================
+        // VIEW MANAGEMENT & INITIALIZATION
+        // Toggle between list/detail views, event listeners, and app startup
+        // ============================================================================
+        
+        function showListView() {
+            currentView = 'list';
+            document.getElementById('listView').classList.remove('hidden');
+            document.getElementById('detailView').classList.remove('active');
+        }
+
+        document.getElementById('addModal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+
+        document.getElementById('settingsModal').addEventListener('click', function(e) {
+            if (e.target === this) closeSettingsModal();
+        });
+
+        // ============================================================================
+        // APP STARTUP
+        // Initialize settings, load data, and render initial view
+        // ============================================================================
+        
+        loadSettings();
+        initializeData().then(() => {
+            renderAnimalList();
+        });
+
+        document.getElementById('searchInput').value = '';
+        document.getElementById('filterSelect').value = settings.defaultFilter;
+        document.getElementById('sortSelect').value = settings.defaultSort;
+    </script>
+    </div>
+</body>
+</html>
