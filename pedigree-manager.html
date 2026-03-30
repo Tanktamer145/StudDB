@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sheep Pedigree Manager - Jembella Farm</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
     <style>
         /* ============================================================================
          * GLOBAL STYLES
@@ -227,6 +229,502 @@
 
         .close-btn:hover {
             color: #e74c3c;
+        }
+
+        .form-input {
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            font-size: 0.95rem;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #4ecdc4;
+        }
+
+        .weight-tracking-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .weight-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .weight-filters {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .weight-filters input {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .weight-filters select {
+            min-width: 120px;
+        }
+
+        .weight-animal-select, .weight-actions {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .weight-animal-select h3, .weight-actions h3 {
+            color: #4ecdc4;
+            margin-bottom: 15px;
+            font-size: 1rem;
+        }
+
+        .animal-checkbox-list {
+            max-height: 200px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+        }
+
+        .animal-checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 0;
+            color: #e0e0e0;
+        }
+
+        .animal-checkbox-item input {
+            accent-color: #4ecdc4;
+        }
+
+        .weight-actions select, .weight-actions input {
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        .weight-chart-container {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 10px;
+            min-height: 400px;
+        }
+
+        .weight-records {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .weight-records h3 {
+            color: #4ecdc4;
+            margin-bottom: 15px;
+            font-size: 1rem;
+        }
+
+        .weight-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .weight-table th, .weight-table td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .weight-table th {
+            color: #4ecdc4;
+            font-size: 0.85rem;
+        }
+
+        .weight-table td {
+            color: #e0e0e0;
+        }
+
+        .weight-mapping-container {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .weight-mapping-row {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .weight-mapping-row label {
+            min-width: 140px;
+            color: #4ecdc4;
+            font-weight: 600;
+        }
+
+        .weight-mapping-row input {
+            flex: 1;
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            font-size: 0.95rem;
+        }
+
+        .weight-mapping-row input:focus {
+            outline: none;
+            border-color: #4ecdc4;
+        }
+
+        .weight-mapping-row .tag-error {
+            color: #e74c3c;
+            font-size: 0.8rem;
+            min-width: 150px;
+        }
+
+        .weight-mapping-row .tag-valid {
+            color: #4ecdc4;
+            font-size: 0.8rem;
+        }
+
+        .weight-table tr:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .breeding-compare-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .breeding-select-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .breeding-select-box {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .breeding-select-box h3 {
+            color: #4ecdc4;
+            margin-bottom: 15px;
+            font-size: 1rem;
+        }
+
+        .autocomplete-wrapper {
+            position: relative;
+        }
+
+        .autocomplete-suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: #2a2a2a;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 0 0 8px 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+        }
+
+        .autocomplete-suggestions.show {
+            display: block;
+        }
+
+        .autocomplete-suggestion {
+            padding: 10px 12px;
+            cursor: pointer;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            transition: background 0.2s;
+        }
+
+        .autocomplete-suggestion:hover {
+            background: rgba(78, 205, 196, 0.2);
+        }
+
+        .autocomplete-suggestion .tag-no {
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .autocomplete-suggestion .tag-name {
+            color: #aaa;
+            font-style: italic;
+            margin-left: 8px;
+        }
+
+        .breeding-sheep-info {
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 6px;
+            font-size: 0.9rem;
+            color: #e0e0e0;
+        }
+
+        .breeding-sheep-info p {
+            margin: 5px 0;
+        }
+
+        .breeding-sheep-info .not-found {
+            color: #e74c3c;
+            font-style: italic;
+        }
+
+        .breeding-sheep-info .found {
+            color: #4ecdc4;
+        }
+
+        .breeding-results {
+            margin-top: 20px;
+        }
+
+        .breeding-pedigree-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        .breeding-pedigree-table th, .breeding-pedigree-table td {
+            padding: 12px 8px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .breeding-pedigree-table th {
+            background: #333;
+            color: #fff;
+            font-size: 0.85rem;
+        }
+
+        .breeding-pedigree-table td {
+            background: rgba(255, 255, 255, 0.05);
+            color: #e0e0e0;
+            font-size: 0.9rem;
+        }
+
+        .breeding-pedigree-table td.common-ancestor {
+            background: rgba(231, 76, 60, 0.3);
+            color: #fff;
+            font-weight: bold;
+            border: 2px solid #e74c3c;
+        }
+
+        .breeding-pedigree-table td.sheep1-col {
+            background: rgba(78, 205, 196, 0.1);
+        }
+
+        .breeding-pedigree-table td.sheep2-col {
+            background: rgba(52, 152, 219, 0.1);
+        }
+
+        .breeding-summary {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .breeding-summary h3 {
+            color: #4ecdc4;
+            margin-bottom: 15px;
+        }
+
+        .breeding-summary .warning {
+            color: #e74c3c;
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .breeding-summary .coefficient {
+            color: #f39c12;
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-top: 20px;
+            padding: 12px;
+            background: rgba(243, 156, 18, 0.15);
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .inbreeding-explanation {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-size: 0.9rem;
+            color: #b0b0b0;
+            line-height: 1.6;
+        }
+
+        .inbreeding-explanation strong {
+            color: #4ecdc4;
+        }
+
+        .inbreeding-explanation p {
+            margin: 10px 0;
+        }
+
+        .inbreeding-explanation ul {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+
+        .inbreeding-explanation li {
+            margin: 5px 0;
+        }
+
+        .breeding-ancestor-list {
+            margin-top: 15px;
+        }
+
+        .breeding-ancestor-item {
+            padding: 12px 15px;
+            background: rgba(231, 76, 60, 0.15);
+            border-left: 4px solid #e74c3c;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .breeding-ancestor-item .ancestor-tag {
+            font-weight: bold;
+            color: #fff;
+            font-size: 1rem;
+            min-width: 80px;
+        }
+
+        .breeding-ancestor-item .ancestor-name {
+            color: #aaa;
+            flex: 1;
+            font-style: italic;
+        }
+
+        .breeding-ancestor-item .ancestor-gen {
+            background: rgba(231, 76, 60, 0.3);
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            color: #fff;
+        }
+
+        .breeding-trees-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-top: 20px;
+        }
+
+        .breeding-tree-column {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .breeding-tree-column h3 {
+            color: #4ecdc4;
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 1rem;
+        }
+
+        .pedigree-tree {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .pedigree-node {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .pedigree-generation {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+        }
+
+        .pedigree-animal-box {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 6px;
+            padding: 6px 12px;
+            min-width: 80px;
+            text-align: center;
+            position: relative;
+        }
+
+        .pedigree-animal-box .tag {
+            display: block;
+            font-weight: bold;
+            font-size: 0.85rem;
+            color: #fff;
+        }
+
+        .pedigree-animal-box .name {
+            display: block;
+            font-size: 0.75rem;
+            color: #aaa;
+            font-style: italic;
+        }
+
+        .pedigree-animal-box .common-badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #e74c3c;
+            color: white;
+            font-size: 0.6rem;
+            padding: 2px 4px;
+            border-radius: 3px;
+            font-weight: bold;
+        }
+
+        .pedigree-node.common > .pedigree-animal-box {
+            background: rgba(231, 76, 60, 0.3);
+            border-color: #e74c3c;
+        }
+
+        .pedigree-node.subject > .pedigree-animal-box {
+            background: rgba(78, 205, 196, 0.2);
+            border-color: #4ecdc4;
+        }
+
+        .breeding-note {
+            background: rgba(243, 156, 18, 0.15);
+            border: 1px solid #f39c12;
+            border-radius: 6px;
+            padding: 12px 15px;
+            margin-top: 20px;
+            color: #f39c12;
+        }
+
+        .breeding-note .prior-ancestor {
+            display: inline-block;
+            background: rgba(243, 156, 18, 0.3);
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin: 2px;
+            font-size: 0.85rem;
         }
 
         .form-section {
@@ -475,9 +973,9 @@
         .tree-column:nth-child(4) .animal-box:nth-child(1) { left: 5px; top: 0%; }
         .tree-column:nth-child(4) .animal-box:nth-child(2) { left: 5px; top: 12.5%; }
         .tree-column:nth-child(4) .animal-box:nth-child(3) { left: 5px; top: 25%; }
-        .tree-column:nth-child(4) .animal-box:nth-child(4) { left: 5px; top: 62.5%; }
+        .tree-column:nth-child(4) .animal-box:nth-child(4) { left: 5px; top: 37.5%; }
         .tree-column:nth-child(4) .animal-box:nth-child(5) { left: 5px; top: 50%; }
-        .tree-column:nth-child(4) .animal-box:nth-child(6) { left: 5px; top: 37.5%; }
+        .tree-column:nth-child(4) .animal-box:nth-child(6) { left: 5px; top: 61.5%; }
         .tree-column:nth-child(4) .animal-box:nth-child(7) { left: 5px; top: 75%; }
         .tree-column:nth-child(4) .animal-box:nth-child(8) { left: 5px; top: 87.5%; }
 
@@ -1172,6 +1670,14 @@
             
             <div class="nav-divider"></div>
             
+            <a class="nav-item" onclick="navigateTo('weight')">
+                <span class="icon">📊</span>
+                <span>Weight Tracking</span>
+            </a>
+            <a class="nav-item" onclick="navigateTo('breeding')">
+                <span class="icon">🧬</span>
+                <span>Breeding Compare</span>
+            </a>
             <a class="nav-item" onclick="navigateTo('settings')">
                 <span class="icon">⚙️</span>
                 <span>Advanced Settings</span>
@@ -1384,6 +1890,30 @@
     </div>
 
     <!-- ============================================================================
+     * STORAGE SETUP MODAL
+     * First-time setup for selecting data storage location
+     * ============================================================================ -->
+    <div id="storageSetupModal" class="modal">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header">
+                <h2>🐑 Welcome to Sheep Pedigree Manager!</h2>
+            </div>
+            <div class="settings-section">
+                <h3>📁 Choose Where to Store Your Data</h3>
+                <p style="color: #b0b0b0; margin-bottom: 15px; line-height: 1.6;">
+                    Select a folder on your computer to store your sheep and weight tracking data. 
+                    This allows you to keep your data safe and access it even if you clear your browser cache.
+                </p>
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <button class="btn btn-primary" onclick="selectStorageFolder()">📂 Choose Folder</button>
+                    <button class="btn btn-secondary" onclick="useBrowserStorage()">💾 Use Browser Storage (Temporary)</button>
+                </div>
+                <p id="storageSetupStatus" style="color: #4ecdc4; margin-top: 15px; display: none;"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================================
      * SETTINGS MODAL
      * Configuration options for display and data management
      * ============================================================================ -->
@@ -1394,6 +1924,31 @@
                 <button class="close-btn" onclick="closeSettingsModal()">&times;</button>
             </div>
             
+            <div class="settings-section">
+                <h3>📁 Data Storage</h3>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Storage Location
+                        <small id="storageLocationStatus">No folder selected</small>
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn btn-secondary btn-small" onclick="selectStorageFolder()">Change Folder</button>
+                        <button class="btn btn-secondary btn-small" onclick="loadFromExistingFolder()">Load from Existing</button>
+                    </div>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Backup Options
+                        <small>Export or import your data</small>
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn btn-secondary btn-small" onclick="exportBackup()">📤 Export Backup</button>
+                        <button class="btn btn-secondary btn-small" onclick="document.getElementById('importBackupInput').click()">📥 Import Backup</button>
+                        <input type="file" id="importBackupInput" accept=".json" style="display:none" onchange="importBackup(event)">
+                    </div>
+                </div>
+            </div>
+
             <div class="settings-section">
                 <h3>📊 Display Options</h3>
                 <div class="settings-row">
@@ -1500,6 +2055,16 @@
             </div>
             
             <div class="settings-section">
+                <h3>📊 Weight Tracking Import</h3>
+                <div style="color: #b0b0b0; font-size: 0.9rem; line-height: 1.6; margin-bottom: 15px;">
+                    <p>Import weight records from a CSV file. Animals are matched by Tag Number.</p>
+                    <p style="margin-top: 5px; color: #4ecdc4;"><strong>CSV Columns:</strong> Tag Number, Date, Weight</p>
+                </div>
+                <button class="btn btn-primary" onclick="document.getElementById('weightImportFileInput').click()">📤 Import Weight CSV</button>
+                <input type="file" id="weightImportFileInput" accept=".csv" style="display:none" onchange="importWeightFromFile(event)">
+            </div>
+            
+            <div class="settings-section">
                 <h3>⚠️ Danger Zone</h3>
                 <div class="settings-row">
                     <div class="settings-label">
@@ -1548,6 +2113,117 @@
     </div>
 
     <!-- ============================================================================
+     * WEIGHT MAPPING MODAL
+     * Map reference numbers to tag numbers for weight import
+     * ============================================================================ -->
+    <div id="weightMappingModal" class="modal">
+        <div class="modal-content" style="max-width: 600px;">
+            <div class="modal-header">
+                <h2>🔗 Map Referance Numbers to Tag Numbers</h2>
+                <button class="close-btn" onclick="closeWeightMappingModal()">&times;</button>
+            </div>
+            <div class="weight-mapping-container">
+                <p style="color: #b0b0b0; margin-bottom: 15px;">Enter the Tag Number for each Referance Number found in your CSV:</p>
+                <div id="weightMappingInputs"></div>
+            </div>
+            <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px;">
+                <button class="btn btn-secondary" onclick="closeWeightMappingModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="importWeightsWithMapping()">Import Weight Records</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================================
+     * WEIGHT TRACKING MODAL
+     * Track and compare sheep weight growth
+     * ============================================================================ -->
+    <div id="weightModal" class="modal">
+        <div class="modal-content" style="max-width: 1200px; width: 95%;">
+            <div class="modal-header">
+                <h2>📊 Weight Tracking</h2>
+                <button class="close-btn" onclick="closeWeightModal()">&times;</button>
+            </div>
+            <div class="weight-tracking-container">
+                <div class="weight-filters">
+                    <input type="text" id="weightSearchInput" class="form-input" placeholder="Search by tag, name, or breeder..." oninput="applyWeightFilters()">
+                    <select id="weightSexFilter" class="filter-select" onchange="applyWeightFilters()">
+                        <option value="all">All Sexes</option>
+                        <option value="male">Males Only</option>
+                        <option value="female">Females Only</option>
+                    </select>
+                    <select id="weightBreedFilter" class="filter-select" onchange="applyWeightFilters()">
+                        <option value="all">All Breeds</option>
+                    </select>
+                </div>
+                <div class="weight-controls">
+                    <div class="weight-animal-select">
+                        <h3>Select Animals to Compare</h3>
+                        <div class="animal-checkbox-list" id="animalCheckboxList">
+                        </div>
+                        <button class="btn btn-primary" onclick="updateWeightChart()">Update Chart</button>
+                    </div>
+                    <div class="weight-actions">
+                        <h3>Add Weight Record</h3>
+                        <input type="text" id="weightTagInput" class="form-input" placeholder="Enter Tag Number...">
+                        <input type="date" id="weightDate" class="form-input">
+                        <input type="number" id="weightValue" class="form-input" placeholder="Weight (kg)" step="0.1">
+                        <input type="text" id="weightComment" class="form-input" placeholder="Notes (optional)">
+                        <button class="btn btn-primary" onclick="addWeightRecord()">Add Weight</button>
+                    </div>
+                </div>
+                <div class="weight-chart-container">
+                    <canvas id="weightChart"></canvas>
+                </div>
+                <div class="weight-records">
+                    <h3>Weight Records</h3>
+                    <div id="weightRecordsTable"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================================
+     * BREEDING COMPARE MODAL
+     * Compare sheep pedigrees and highlight genetic crossovers
+     * ============================================================================ -->
+    <div id="breedingCompareModal" class="modal">
+        <div class="modal-content" style="max-width: 1100px; width: 95%;">
+            <div class="modal-header">
+                <h2>🧬 Breeding Comparison</h2>
+                <button class="close-btn" onclick="closeBreedingCompareModal()">&times;</button>
+            </div>
+            <div class="breeding-compare-container">
+                <div class="breeding-select-section">
+                    <div class="breeding-select-box">
+                        <h3>Select Sheep 1</h3>
+                        <div class="autocomplete-wrapper">
+                            <input type="text" id="breedingSheep1" class="form-input" 
+                                   placeholder="Enter Tag Number..." 
+                                   oninput="breedingSheep1Changed()"
+                                   autocomplete="off">
+                            <div id="breedingSheep1Suggestions" class="autocomplete-suggestions"></div>
+                        </div>
+                        <div id="breedingSheep1Info" class="breeding-sheep-info"></div>
+                    </div>
+                    <div class="breeding-select-box">
+                        <h3>Select Sheep 2</h3>
+                        <div class="autocomplete-wrapper">
+                            <input type="text" id="breedingSheep2" class="form-input" 
+                                   placeholder="Enter Tag Number..." 
+                                   oninput="breedingSheep2Changed()"
+                                   autocomplete="off">
+                            <div id="breedingSheep2Suggestions" class="autocomplete-suggestions"></div>
+                        </div>
+                        <div id="breedingSheep2Info" class="breeding-sheep-info"></div>
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="comparePedigrees()">Compare Pedigrees</button>
+                <div id="breedingResults" class="breeding-results"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================================
      * JAVASCRIPT APPLICATION LOGIC
      * All client-side functionality for the pedigree manager
      * ============================================================================ -->
@@ -1580,20 +2256,224 @@
             logoData: ''
         };
         
+        // File System Access API variables
+        let fileSystemHandle = null;
+        const DATA_FILE_NAME = 'sheep-data.json';
+        
         // Google Sheets CSV export URL for data import
         const GOOGLE_SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/11DIZEbJ9bTTW5y9HF_cXX8JOtCY8NWAsvQN4Oi_ggig/export?format=csv&gid=758460766';
+
+        // Google Sheets CSV export URL for weight tracking data
+        const WEIGHT_SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/17LkZQsCp_NybXvZRcS7li5k63OwE4V7k3H6yrhp1BgI/export?format=csv&gid=0';
 
         // ============================================================================
         // STORAGE FUNCTIONS
         // Persist data to localStorage
         // ============================================================================
         
-        function saveToStorage() {
+        async function saveToStorage() {
             localStorage.setItem('sheepPedigree', JSON.stringify(animals));
+            await saveToFile();
         }
 
-        function saveSettings() {
+        async function saveSettings() {
             localStorage.setItem('pedigreeSettings', JSON.stringify(settings));
+            await saveToFile();
+        }
+
+        async function checkStorageSetup() {
+            const storagePermission = localStorage.getItem('storagePermission');
+            if (!storagePermission) {
+                document.getElementById('storageSetupModal').classList.add('active');
+                return false;
+            }
+            return true;
+        }
+
+        async function selectStorageFolder() {
+            try {
+                const handle = await window.showDirectoryPicker();
+                fileSystemHandle = handle;
+                localStorage.setItem('storagePermission', 'folder');
+                localStorage.setItem('storageFolderName', handle.name);
+                
+                document.getElementById('storageSetupModal').classList.remove('active');
+                document.getElementById('storageLocationStatus').textContent = 'Folder: ' + handle.name;
+                document.getElementById('storageLocationStatus').style.display = 'block';
+                
+                await loadFromFile();
+                await saveToFile();
+                
+                showToast('Folder selected! Data will be saved here.', 'success');
+            } catch (error) {
+                if (error.name !== 'AbortError') {
+                    console.error('Error selecting folder:', error);
+                    showToast('Error selecting folder. Please try again.', 'error');
+                }
+            }
+        }
+
+        function useBrowserStorage() {
+            localStorage.setItem('storagePermission', 'browser');
+            document.getElementById('storageSetupModal').classList.remove('active');
+            showToast('Using browser storage. Your data will be cleared if you clear cache.', 'info');
+        }
+
+        async function saveToFile() {
+            const storagePermission = localStorage.getItem('storagePermission');
+            if (storagePermission !== 'folder' || !fileSystemHandle) return;
+            
+            try {
+                const permission = await fileSystemHandle.queryPermission({ mode: 'readwrite' });
+                if (permission !== 'granted') {
+                    const newPermission = await fileSystemHandle.requestPermission({ mode: 'readwrite' });
+                    if (newPermission !== 'granted') {
+                        console.log('Permission denied');
+                        return;
+                    }
+                }
+                
+                const data = {
+                    animals: animals,
+                    settings: settings,
+                    lastSaved: new Date().toISOString()
+                };
+                
+                const fileHandle = await fileSystemHandle.getFileHandle(DATA_FILE_NAME, { create: true });
+                const writable = await fileHandle.createWritable();
+                await writable.write(JSON.stringify(data, null, 2));
+                await writable.close();
+                
+            } catch (error) {
+                console.error('Error saving to file:', error);
+            }
+        }
+
+        async function loadFromFile() {
+            const storagePermission = localStorage.getItem('storagePermission');
+            if (storagePermission !== 'folder') return false;
+            
+            try {
+                const handle = await window.showDirectoryPicker();
+                fileSystemHandle = handle;
+                
+                const permission = await handle.queryPermission({ mode: 'readwrite' });
+                if (permission !== 'granted') {
+                    const newPermission = await handle.requestPermission({ mode: 'readwrite' });
+                    if (newPermission !== 'granted') {
+                        return false;
+                    }
+                }
+                
+                const fileHandle = await handle.getFileHandle(DATA_FILE_NAME);
+                const file = await fileHandle.getFile();
+                const contents = await file.text();
+                
+                if (contents) {
+                    const data = JSON.parse(contents);
+                    if (data.animals) {
+                        animals = data.animals;
+                        localStorage.setItem('sheepPedigree', JSON.stringify(animals));
+                    }
+                    if (data.settings) {
+                        settings = { ...settings, ...data.settings };
+                        localStorage.setItem('pedigreeSettings', JSON.stringify(settings));
+                    }
+                    return true;
+                }
+            } catch (error) {
+                if (error.name !== 'AbortError') {
+                    console.error('Error loading from file:', error);
+                }
+                return false;
+            }
+            return false;
+        }
+
+        async function loadFromExistingFolder() {
+            try {
+                const handle = await window.showDirectoryPicker();
+                fileSystemHandle = handle;
+                localStorage.setItem('storagePermission', 'folder');
+                localStorage.setItem('storageFolderName', handle.name);
+                
+                const loaded = await loadFromFile();
+                if (loaded) {
+                    document.getElementById('storageLocationStatus').textContent = 'Folder: ' + handle.name;
+                    showToast('Data loaded from folder!', 'success');
+                } else {
+                    showToast('No data file found in selected folder', 'info');
+                }
+            } catch (error) {
+                if (error.name !== 'AbortError') {
+                    console.error('Error loading from folder:', error);
+                    showToast('Error accessing folder', 'error');
+                }
+            }
+        }
+
+        function exportBackup() {
+            const data = {
+                animals: animals,
+                settings: settings,
+                lastSaved: new Date().toISOString(),
+                version: '1.0'
+            };
+            
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'sheep-pedigree-backup-' + new Date().toISOString().split('T')[0] + '.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showToast('Backup exported successfully!', 'success');
+        }
+
+        async function importBackup(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            try {
+                const text = await file.text();
+                const data = JSON.parse(text);
+                
+                if (data.animals) {
+                    animals = data.animals;
+                    localStorage.setItem('sheepPedigree', JSON.stringify(animals));
+                }
+                if (data.settings) {
+                    settings = { ...settings, ...data.settings };
+                    localStorage.setItem('pedigreeSettings', JSON.stringify(settings));
+                }
+                
+                await saveToFile();
+                
+                applyFiltersAndSort();
+                showToast('Backup imported successfully!', 'success');
+            } catch (error) {
+                console.error('Error importing backup:', error);
+                showToast('Error importing backup. Make sure it is a valid JSON file.', 'error');
+            }
+            
+            event.target.value = '';
+        }
+
+        function updateStorageStatus() {
+            const storagePermission = localStorage.getItem('storagePermission');
+            const folderName = localStorage.getItem('storageFolderName');
+            const statusEl = document.getElementById('storageLocationStatus');
+            
+            if (storagePermission === 'folder' && folderName) {
+                statusEl.textContent = 'Folder: ' + folderName;
+            } else if (storagePermission === 'browser') {
+                statusEl.textContent = 'Browser Storage (Temporary)';
+            } else {
+                statusEl.textContent = 'No folder selected';
+            }
         }
 
         function updateSettings() {
@@ -1716,6 +2596,269 @@
             }
         }
 
+        let pendingWeightData = [];
+
+        async function importWeightFromFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            try {
+                const csvText = await file.text();
+                parseWeightCSVForMapping(csvText);
+                event.target.value = '';
+            } catch (error) {
+                console.error('Weight import error:', error);
+                showToast('Failed to read weight data', 'error');
+            }
+        }
+
+        function parseWeightCSVForMapping(csvText) {
+            let cleanText = csvText.replace(/^\uFEFF/, '');
+            const lines = cleanText.split('\n');
+            const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+            
+            console.log('Headers found:', headers);
+            
+            const weightData = [];
+            const referenceNumbers = new Set();
+            
+            for (let i = 1; i < lines.length; i++) {
+                if (!lines[i].trim()) continue;
+                
+                const values = parseCSVLine(lines[i]);
+                const row = {};
+                headers.forEach((header, index) => {
+                    row[header] = values[index] ? values[index].trim().replace(/^"|"$/g, '') : '';
+                });
+                
+                const refNo = row['Referance number'] || row['Reference number'] || row['Referance Number'] || row['Reference Number'] || row['REFERENCE NUMBER'];
+                let dateStr = row['Date'] || row['date'] || row['DATE'];
+                const weight = parseFloat(row['Weight'] || row['weight'] || row['WEIGHT']);
+                const comment = row['Comments'] || row['comments'] || row['COMMENT'] || row['Note'] || row['note'] || '';
+                
+                if (!refNo || refNo === 'Referance number' || isNaN(weight)) continue;
+                
+                let date = '';
+                if (dateStr) {
+                    const dateParts = dateStr.split('/');
+                    if (dateParts.length === 3) {
+                        let year = dateParts[2].trim();
+                        if (year.length === 2) {
+                            year = '20' + year;
+                        }
+                        date = `${year}-${dateParts[1].padStart(2, '0')}-${dateParts[0].padStart(2, '0')}`;
+                    } else if (dateStr.includes('-')) {
+                        date = dateStr;
+                    }
+                }
+                
+                if (!date) continue;
+                
+                referenceNumbers.add(refNo);
+                weightData.push({ refNo, date, weight, comment });
+            }
+            
+            const uniqueRefs = Array.from(referenceNumbers).sort();
+            
+            if (uniqueRefs.length === 0) {
+                showToast('No valid weight data found. Headers: ' + headers.join(', '), 'error');
+                return;
+            }
+            
+            pendingWeightData = weightData;
+            showWeightMappingModal(uniqueRefs);
+        }
+
+        function showWeightMappingModal(referenceNumbers) {
+            const container = document.getElementById('weightMappingInputs');
+            container.innerHTML = referenceNumbers.map(ref => `
+                <div class="weight-mapping-row">
+                    <label>Referance ${ref}:</label>
+                    <input type="text" 
+                           id="map_ref_${ref}" 
+                           data-ref="${ref}"
+                           placeholder="Enter Tag Number"
+                           oninput="validateTagMapping(this)">
+                    <span id="map_status_${ref}" class="tag-error"></span>
+                </div>
+            `).join('');
+            
+            document.getElementById('weightMappingModal').classList.add('active');
+        }
+
+        function closeWeightMappingModal() {
+            document.getElementById('weightMappingModal').classList.remove('active');
+            pendingWeightData = [];
+        }
+
+        function validateTagMapping(input) {
+            const ref = input.dataset.ref;
+            const tagNo = input.value.trim();
+            const statusSpan = document.getElementById(`map_status_${ref}`);
+            
+            if (!tagNo) {
+                statusSpan.textContent = '';
+                statusSpan.className = 'tag-error';
+                return;
+            }
+            
+            const animal = animals.find(a => a.tagNo === tagNo);
+            if (animal) {
+                statusSpan.textContent = `✓ ${animal.tagNo}`;
+                statusSpan.className = 'tag-valid';
+            } else {
+                statusSpan.textContent = 'Tag not found';
+                statusSpan.className = 'tag-error';
+            }
+        }
+
+        function importWeightsWithMapping() {
+            const mappingInputs = document.querySelectorAll('#weightMappingInputs input');
+            const refToTagMap = {};
+            
+            for (const input of mappingInputs) {
+                const ref = input.dataset.ref;
+                const tagNo = input.value.trim();
+                
+                if (tagNo) {
+                    const animal = animals.find(a => a.tagNo === tagNo);
+                    if (animal) {
+                        refToTagMap[ref] = tagNo;
+                    }
+                }
+            }
+            
+            if (Object.keys(refToTagMap).length === 0) {
+                showToast('Please map at least one reference number', 'error');
+                return;
+            }
+            
+            let importedCount = 0;
+            let skippedCount = 0;
+            
+            for (const record of pendingWeightData) {
+                const tagNo = refToTagMap[record.refNo];
+                if (!tagNo) {
+                    skippedCount++;
+                    continue;
+                }
+                
+                const animal = animals.find(a => a.tagNo === tagNo);
+                if (!animal) {
+                    skippedCount++;
+                    continue;
+                }
+                
+                if (!animal.weights) {
+                    animal.weights = [];
+                }
+                
+                const exists = animal.weights.some(w => w.date === record.date);
+                if (exists) {
+                    skippedCount++;
+                    continue;
+                }
+                
+                animal.weights.push({ date: record.date, weight: record.weight, comment: record.comment || '' });
+                animal.weights.sort((a, b) => new Date(a.date) - new Date(b.date));
+                importedCount++;
+            }
+            
+            saveToStorage();
+            closeWeightMappingModal();
+            
+            if (importedCount > 0) {
+                showToast(`Imported ${importedCount} weight records! (${skippedCount} skipped)`, 'success');
+            } else {
+                showToast('No new weight records to import', 'info');
+            }
+            
+            pendingWeightData = [];
+        }
+
+        function processWeightCSV(csvText) {
+            const lines = csvText.split('\n');
+            const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+            
+            let importedCount = 0;
+            let skippedCount = 0;
+            
+            for (let i = 1; i < lines.length; i++) {
+                if (!lines[i].trim()) continue;
+                
+                const values = parseCSVLine(lines[i]);
+                const row = {};
+                headers.forEach((header, index) => {
+                    row[header] = values[index] ? values[index].trim().replace(/^"|"$/g, '') : '';
+                });
+                
+                const tagNo = row['Tag Number'] || row['tag number'] || row['TAG NUMBER'];
+                let dateStr = row['Date'] || row['date'] || row['DATE'] || row['Weight Date'] || row['weight date'];
+                const weight = parseFloat(row['Weight'] || row['weight'] || row['WEIGHT']);
+                
+                if (!tagNo || tagNo === 'Tag Number' || isNaN(weight)) {
+                    skippedCount++;
+                    continue;
+                }
+                
+                const animal = animals.find(a => a.tagNo === tagNo);
+                if (!animal) {
+                    skippedCount++;
+                    continue;
+                }
+                
+                if (!animal.weights) {
+                    animal.weights = [];
+                }
+                
+                let date = '';
+                if (dateStr) {
+                    const dateParts = dateStr.split('/');
+                    if (dateParts.length === 3) {
+                        date = `${dateParts[2]}-${dateParts[1].padStart(2, '0')}-${dateParts[0].padStart(2, '0')}`;
+                    } else if (dateStr.includes('-')) {
+                        date = dateStr;
+                    }
+                }
+                
+                if (!date) {
+                    skippedCount++;
+                    continue;
+                }
+                
+                const exists = animal.weights.some(w => w.date === date);
+                if (exists) {
+                    skippedCount++;
+                    continue;
+                }
+                
+                animal.weights.push({ date, weight });
+                animal.weights.sort((a, b) => new Date(a.date) - new Date(b.date));
+                importedCount++;
+            }
+            
+            saveToStorage();
+            
+            if (importedCount > 0) {
+                showToast(`Imported ${importedCount} weight records! (${skippedCount} skipped)`, 'success');
+            } else {
+                showToast('No weight records imported', 'info');
+            }
+        }
+
+        async function importWeightData() {
+            try {
+                const response = await fetch(WEIGHT_SHEET_CSV_URL);
+                if (!response.ok) throw new Error('Failed to fetch weight data');
+                
+                const csvText = await response.text();
+                parseWeightCSVForMapping(csvText);
+            } catch (error) {
+                console.error('Weight import error:', error);
+                showToast('Failed to fetch weight data from Google Sheets', 'error');
+            }
+        }
+
         // ============================================================================
         // CSV PARSING UTILITY
         // Handles CSV lines with quoted fields containing commas
@@ -1763,9 +2906,17 @@
                 navItems[2].classList.add('active');
                 document.getElementById('searchInput').focus();
                 sidebar.classList.remove('mobile-open');
+            } else if (page === 'weight') {
+                openWeightTrackingModal();
+                navItems[4].classList.add('active');
+                sidebar.classList.remove('mobile-open');
+            } else if (page === 'breeding') {
+                openBreedingCompareModal();
+                navItems[5].classList.add('active');
+                sidebar.classList.remove('mobile-open');
             } else if (page === 'settings') {
                 openSettingsModal();
-                navItems[3].classList.add('active');
+                navItems[6].classList.add('active');
                 sidebar.classList.remove('mobile-open');
             }
         }
@@ -1773,11 +2924,563 @@
         function openSettingsModal() {
             loadSettings();
             updateStats();
+            updateStorageStatus();
             document.getElementById('settingsModal').classList.add('active');
         }
 
         function closeSettingsModal() {
             document.getElementById('settingsModal').classList.remove('active');
+        }
+
+        let weightChart = null;
+
+        function openWeightTrackingModal() {
+            loadBreedFilter();
+            loadAnimalCheckboxes();
+            document.getElementById('weightModal').classList.add('active');
+            document.getElementById('weightDate').valueAsDate = new Date();
+            if (weightChart) {
+                weightChart.destroy();
+                weightChart = null;
+            }
+            displayWeightRecords();
+        }
+
+        function closeWeightModal() {
+            document.getElementById('weightModal').classList.remove('active');
+        }
+
+        function openBreedingCompareModal() {
+            loadBreedingSelectOptions();
+            document.getElementById('breedingCompareModal').classList.add('active');
+            document.getElementById('breedingResults').innerHTML = '';
+        }
+
+        function closeBreedingCompareModal() {
+            document.getElementById('breedingCompareModal').classList.remove('active');
+        }
+
+        function loadBreedingSelectOptions() {
+            document.getElementById('breedingSheep1').value = '';
+            document.getElementById('breedingSheep2').value = '';
+            document.getElementById('breedingSheep1Info').innerHTML = '';
+            document.getElementById('breedingSheep2Info').innerHTML = '';
+        }
+
+        function showSuggestions(inputId, suggestionsId, isSheep1 = true) {
+            const input = document.getElementById(inputId);
+            const suggestions = document.getElementById(suggestionsId);
+            const searchTerm = input.value.toLowerCase().trim();
+            
+            if (searchTerm.length < 1) {
+                suggestions.classList.remove('show');
+                return;
+            }
+            
+            const matches = animals.filter(a => 
+                a.tagNo && a.tagNo.toLowerCase().includes(searchTerm)
+            ).slice(0, 8);
+            
+            if (matches.length === 0) {
+                suggestions.classList.remove('show');
+                return;
+            }
+            
+            suggestions.innerHTML = matches.map(a => `
+                <div class="autocomplete-suggestion" onclick="selectBreedingAnimal('${inputId}', '${suggestionsId}', '${a.id}', ${isSheep1})">
+                    <span class="tag-no">${a.tagNo}</span>
+                    <span class="tag-name">${a.name ? a.name : ''}</span>
+                </div>
+            `).join('');
+            
+            suggestions.classList.add('show');
+        }
+
+        function selectBreedingAnimal(inputId, suggestionsId, animalId, isSheep1) {
+            const animal = animals.find(a => a.id === animalId);
+            if (!animal) return;
+            
+            const input = document.getElementById(inputId);
+            input.value = animal.tagNo;
+            
+            document.getElementById(suggestionsId).classList.remove('show');
+            
+            if (isSheep1) {
+                displayBreedingSheepInfo('breedingSheep1Info', animal);
+            } else {
+                displayBreedingSheepInfo('breedingSheep2Info', animal);
+            }
+        }
+
+        function displayBreedingSheepInfo(infoDivId, animal) {
+            const infoDiv = document.getElementById(infoDivId);
+            infoDiv.innerHTML = `
+                <p class="found"><strong>Tag:</strong> ${animal.tagNo}</p>
+                <p><strong>Name:</strong> ${animal.name || '-'}</p>
+                <p><strong>Breed:</strong> ${animal.breed || '-'}</p>
+                <p><strong>DOB:</strong> ${animal.dob ? formatDate(animal.dob) : '-'}</p>
+                <p><strong>Sex:</strong> ${animal.sex || '-'}</p>
+            `;
+        }
+
+        function breedingSheep1Changed() {
+            const tagNo = document.getElementById('breedingSheep1').value.trim();
+            const infoDiv = document.getElementById('breedingSheep1Info');
+            const suggestions = document.getElementById('breedingSheep1Suggestions');
+            
+            showSuggestions('breedingSheep1', 'breedingSheep1Suggestions', true);
+            
+            if (!tagNo) {
+                infoDiv.innerHTML = '';
+                return;
+            }
+            
+            const animal = animals.find(a => a.tagNo === tagNo);
+            if (animal) {
+                displayBreedingSheepInfo('breedingSheep1Info', animal);
+            } else {
+                infoDiv.innerHTML = '<p class="not-found">Tag not found - type to search</p>';
+            }
+        }
+
+        function breedingSheep2Changed() {
+            const tagNo = document.getElementById('breedingSheep2').value.trim();
+            const infoDiv = document.getElementById('breedingSheep2Info');
+            
+            showSuggestions('breedingSheep2', 'breedingSheep2Suggestions', false);
+            
+            if (!tagNo) {
+                infoDiv.innerHTML = '';
+                return;
+            }
+            
+            const animal = animals.find(a => a.tagNo === tagNo);
+            if (animal) {
+                displayBreedingSheepInfo('breedingSheep2Info', animal);
+            } else {
+                infoDiv.innerHTML = '<p class="not-found">Tag not found - type to search</p>';
+            }
+        }
+
+        function getAncestors(animal, generations = 6) {
+            if (!animal) return {};
+            
+            const ancestors = {};
+            const animalMap = {};
+            animals.forEach(a => {
+                animalMap[a.id] = a;
+                if (a.tagNo) animalMap[a.tagNo] = a;
+            });
+            
+            function addAncestor(id, gen) {
+                if (!id || gen > generations) return;
+                if (!ancestors[gen]) ancestors[gen] = {};
+                
+                const ancestor = animalMap[id];
+                if (ancestor) {
+                    ancestors[gen][ancestor.tagNo] = {
+                        tagNo: ancestor.tagNo,
+                        name: ancestor.name,
+                        sex: ancestor.sex,
+                        sire: ancestor.sire,
+                        dam: ancestor.dam,
+                        id: ancestor.id
+                    };
+                    
+                    if (ancestor.sire) addAncestor(ancestor.sire, gen + 1);
+                    if (ancestor.dam) addAncestor(ancestor.dam, gen + 1);
+                }
+            }
+            
+            if (animal.sire) addAncestor(animal.sire, 1);
+            if (animal.dam) addAncestor(animal.dam, 1);
+            
+            return ancestors;
+        }
+
+        function comparePedigrees() {
+            const sheep1Tag = document.getElementById('breedingSheep1').value.trim();
+            const sheep2Tag = document.getElementById('breedingSheep2').value.trim();
+            
+            if (!sheep1Tag || !sheep2Tag) {
+                showToast('Please enter two sheep tag numbers', 'error');
+                return;
+            }
+            
+            if (sheep1Tag === sheep2Tag) {
+                showToast('Please enter two different sheep', 'error');
+                return;
+            }
+            
+            const sheep1 = animals.find(a => a.tagNo === sheep1Tag);
+            const sheep2 = animals.find(a => a.tagNo === sheep2Tag);
+            
+            if (!sheep1 || !sheep2) {
+                showToast('One or both sheep not found. Please check the tag numbers.', 'error');
+                return;
+            }
+            
+            const ancestors1 = getAncestors(sheep1, 6);
+            const ancestors2 = getAncestors(sheep2, 6);
+            
+            const commonAncestors = [];
+            
+            for (let gen = 1; gen <= 6; gen++) {
+                if (ancestors1[gen] && ancestors2[gen]) {
+                    for (const [id, ancestor] of Object.entries(ancestors1[gen])) {
+                        if (ancestors2[gen][id]) {
+                            let relationship = '';
+                            if (gen === 1) {
+                                relationship = ancestor.sex === 'Male' ? 'Sire' : 'Dam';
+                            } else {
+                                relationship = `Gen ${gen} Ancestor`;
+                            }
+                            commonAncestors.push({
+                                tagNo: ancestor.tagNo,
+                                name: ancestor.name,
+                                generation: gen,
+                                relationship: relationship
+                            });
+                        }
+                    }
+                }
+            }
+            
+            const inbreedingCoeff = calculateInbreedingCoefficient(commonAncestors);
+            
+            renderBreedingResults(sheep1, sheep2, ancestors1, ancestors2, commonAncestors, inbreedingCoeff);
+        }
+
+        function calculateInbreedingCoefficient(commonAncestors) {
+            if (commonAncestors.length === 0) return 0;
+            
+            let totalCoeff = 0;
+            const pathCount = {};
+            
+            for (const ancestor of commonAncestors) {
+                const gen = ancestor.generation;
+                if (!pathCount[gen]) pathCount[gen] = 0;
+                pathCount[gen]++;
+            }
+            
+            for (const ancestor of commonAncestors) {
+                const n = ancestor.generation;
+                totalCoeff += Math.pow(0.5, n + 1);
+            }
+            
+            return totalCoeff * 100;
+        }
+
+        function renderBreedingResults(sheep1, sheep2, ancestors1, ancestors2, commonAncestors, inbreedingCoeff) {
+            const resultsDiv = document.getElementById('breedingResults');
+            
+            let resultsHTML = '<div class="breeding-summary">';
+            
+            if (commonAncestors.length > 0) {
+                resultsHTML += `
+                    <h3>⚠️ ${commonAncestors.length} Common Ancestor${commonAncestors.length > 1 ? 's' : ''} Found!</h3>
+                    <div class="breeding-ancestor-list">
+                        ${commonAncestors.map(ca => `
+                            <div class="breeding-ancestor-item">
+                                <span class="ancestor-tag">${ca.tagNo}</span>
+                                <span class="ancestor-name">${ca.name ? ca.name : ''}</span>
+                                <span class="ancestor-gen">Generation ${ca.generation}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            } else {
+                resultsHTML += '<h3>✅ No Common Ancestors - Genetic Diversity!</h3>';
+            }
+            
+            if (inbreedingCoeff > 0) {
+                resultsHTML += `
+                    <div class="coefficient">Inbreeding Coefficient: ${inbreedingCoeff.toFixed(2)}%</div>
+                    <div class="inbreeding-explanation">
+                        <strong>ℹ️ About Inbreeding Coefficient:</strong>
+                        <p>The inbreeding coefficient (F) measures the probability that two alleles are identical by descent. Higher values indicate more genetic similarity between the parents.</p>
+                        <ul>
+                            <li>< 6.25% - Low risk (diverse genetics)</li>
+                            <li>6.25-12.5% - Moderate (acceptable for breeding)</li>
+                            <li>> 12.5% - High (increased health risks)</li>
+                        </ul>
+                    </div>
+                `;
+            }
+            
+            resultsHTML += '</div>';
+            
+            resultsDiv.innerHTML = resultsHTML;
+        }
+
+        function loadBreedFilter() {
+            const breeds = [...new Set(animals.map(a => a.breed).filter(Boolean))];
+            const select = document.getElementById('weightBreedFilter');
+            select.innerHTML = '<option value="all">All Breeds</option>' + 
+                breeds.map(breed => `<option value="${breed}">${breed}</option>`).join('');
+        }
+
+        function getFilteredAnimalsForWeight() {
+            const searchText = (document.getElementById('weightSearchInput')?.value || '').toLowerCase();
+            const sexFilter = document.getElementById('weightSexFilter')?.value || 'all';
+            const breedFilter = document.getElementById('weightBreedFilter')?.value || 'all';
+
+            return animals.filter(animal => {
+                const matchesSearch = !searchText || 
+                    (animal.tagNo && animal.tagNo.toLowerCase().includes(searchText)) ||
+                    (animal.name && animal.name.toLowerCase().includes(searchText)) ||
+                    (animal.breeder && animal.breeder.toLowerCase().includes(searchText));
+                
+                const matchesSex = sexFilter === 'all' || 
+                    (sexFilter === 'male' && animal.sex === 'Male') ||
+                    (sexFilter === 'female' && animal.sex === 'Female');
+                
+                const matchesBreed = breedFilter === 'all' || animal.breed === breedFilter;
+
+                return matchesSearch && matchesSex && matchesBreed;
+            });
+        }
+
+        function applyWeightFilters() {
+            loadAnimalCheckboxes();
+        }
+
+        function loadAnimalCheckboxes() {
+            let filteredAnimals = getFilteredAnimalsForWeight();
+            filteredAnimals = filteredAnimals.filter(a => a.weights && a.weights.length > 0);
+            const container = document.getElementById('animalCheckboxList');
+            if (filteredAnimals.length === 0) {
+                container.innerHTML = '<p style="color: #999;">No animals with weight records yet</p>';
+                return;
+            }
+            container.innerHTML = filteredAnimals.map(animal => `
+                <div class="animal-checkbox-item">
+                    <input type="checkbox" id="weight_${animal.id}" value="${animal.id}">
+                    <label for="weight_${animal.id}">${animal.tagNo} ${animal.name ? '- ' + animal.name : ''} ${animal.breed ? '(' + animal.breed + ')' : ''}</label>
+                </div>
+            `).join('');
+        }
+
+        function addWeightRecord() {
+            const tagInput = document.getElementById('weightTagInput').value.trim();
+            const date = document.getElementById('weightDate').value;
+            const weight = parseFloat(document.getElementById('weightValue').value);
+            const comment = document.getElementById('weightComment').value.trim();
+
+            if (!tagInput || !date || isNaN(weight)) {
+                showToast('Please fill all fields correctly', 'error');
+                return;
+            }
+
+            const animal = animals.find(a => a.tagNo === tagInput);
+            if (!animal) {
+                showToast('Animal with this tag number not found', 'error');
+                return;
+            }
+
+            if (!animal.weights) {
+                animal.weights = [];
+            }
+
+            animal.weights.push({ date, weight, comment: comment || '' });
+            animal.weights.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+            saveToStorage();
+            showToast('Weight record added!', 'success');
+            
+            document.getElementById('weightTagInput').value = '';
+            document.getElementById('weightValue').value = '';
+            document.getElementById('weightComment').value = '';
+            updateWeightChart();
+            displayWeightRecords();
+            loadAnimalCheckboxes();
+            applyWeightFilters();
+        }
+
+        function calculateAgeInWeeks(weightDate, dob) {
+            if (!dob) return null;
+            const birth = new Date(dob);
+            const weighDate = new Date(weightDate);
+            const diffTime = weighDate - birth;
+            const diffWeeks = Math.floor(diffTime / (1000 * 60 * 60 * 24 * 7));
+            return diffWeeks;
+        }
+
+        function updateWeightChart() {
+            const selectedIds = Array.from(document.querySelectorAll('#animalCheckboxList input:checked')).map(cb => cb.value);
+            
+            if (selectedIds.length === 0) {
+                showToast('Please select at least one animal', 'error');
+                return;
+            }
+
+            const colors = ['#4ecdc4', '#e74c3c', '#3498db', '#f39c12', '#9b59b6', '#1abc9c', '#e91e63', '#00bcd4'];
+            let validCount = 0;
+            let skippedCount = 0;
+
+            const datasets = selectedIds.map((id, index) => {
+                const animal = animals.find(a => a.id === id);
+                const weights = animal.weights || [];
+                
+                if (!animal.dob) {
+                    skippedCount++;
+                    return null;
+                }
+
+                const validWeights = weights.filter(w => {
+                    const age = calculateAgeInWeeks(w.date, animal.dob);
+                    return age !== null && age >= 0;
+                });
+
+                if (validWeights.length === 0) {
+                    skippedCount++;
+                    return null;
+                }
+
+                validCount++;
+
+                return {
+                    label: animal.tagNo,
+                    data: validWeights.map(w => ({ 
+                        x: calculateAgeInWeeks(w.date, animal.dob), 
+                        y: w.weight,
+                        comment: w.comment || ''
+                    })),
+                    borderColor: colors[index % colors.length],
+                    backgroundColor: colors[index % colors.length] + '20',
+                    tension: 0,
+                    fill: false
+                };
+            }).filter(ds => ds !== null);
+
+            if (datasets.length === 0) {
+                showToast('Selected animals have no birth date recorded', 'error');
+                return;
+            }
+
+            if (skippedCount > 0) {
+                showToast(`Showing ${validCount} animals (${skippedCount} skipped - no birth date)`, 'info');
+            }
+
+            const ctx = document.getElementById('weightChart').getContext('2d');
+            
+            if (weightChart) {
+                weightChart.destroy();
+            }
+
+            weightChart = new Chart(ctx, {
+                type: 'line',
+                data: { datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            title: {
+                                display: true,
+                                text: 'Age (weeks)',
+                                color: '#e0e0e0'
+                            },
+                            ticks: { 
+                                color: '#e0e0e0',
+                                callback: function(value) {
+                                    return value + ' wk';
+                                }
+                            },
+                            grid: { color: 'rgba(255,255,255,0.1)' }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Weight (kg)',
+                                color: '#e0e0e0'
+                            },
+                            ticks: { color: '#e0e0e0' },
+                            grid: { color: 'rgba(255,255,255,0.1)' }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: { color: '#e0e0e0' }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                afterLabel: function(context) {
+                                    const dataPoint = context.raw;
+                                    if (dataPoint.comment) {
+                                        return 'Note: ' + dataPoint.comment;
+                                    }
+                                    return '';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function displayWeightRecords() {
+            const container = document.getElementById('weightRecordsTable');
+            let allWeights = [];
+
+            animals.forEach(animal => {
+                if (animal.weights && animal.weights.length > 0) {
+                    animal.weights.forEach(w => {
+                        allWeights.push({
+                            tagNo: animal.tagNo,
+                            date: w.date,
+                            weight: w.weight,
+                            comment: w.comment || '',
+                            animalId: animal.id
+                        });
+                    });
+                }
+            });
+
+            allWeights.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            if (allWeights.length === 0) {
+                container.innerHTML = '<p style="color: #999;">No weight records yet</p>';
+                return;
+            }
+
+            container.innerHTML = `
+                <table class="weight-table">
+                    <thead>
+                        <tr>
+                            <th>Tag No</th>
+                            <th>Date</th>
+                            <th>Weight (kg)</th>
+                            <th>Notes</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${allWeights.map(w => `
+                            <tr>
+                                <td>${w.tagNo}</td>
+                                <td>${formatDate(w.date)}</td>
+                                <td>${w.weight.toFixed(1)}</td>
+                                <td>${w.comment || '-'}</td>
+                                <td><button class="btn btn-danger btn-small" onclick="deleteWeightRecord('${w.animalId}', '${w.date}')">Delete</button></td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function deleteWeightRecord(animalId, date) {
+            const animal = animals.find(a => a.id === animalId);
+            if (animal && animal.weights) {
+                animal.weights = animal.weights.filter(w => w.date !== date);
+                saveToStorage();
+                updateWeightChart();
+                displayWeightRecords();
+                loadAnimalCheckboxes();
+                showToast('Weight record deleted', 'success');
+            }
         }
 
         function updateStats() {
@@ -2286,6 +3989,17 @@
         // ============================================================================
         
         async function initializeData() {
+            await checkStorageSetup();
+            updateStorageStatus();
+            
+            const storagePermission = localStorage.getItem('storagePermission');
+            if (storagePermission === 'folder') {
+                const loaded = await loadFromFile();
+                if (loaded) {
+                    console.log('Loaded data from file');
+                }
+            }
+            
             if (animals.length === 0) {
                 const imported = await importFromGoogleSheets();
                 if (imported.length > 0) {
@@ -2293,6 +4007,7 @@
                     localStorage.setItem('lastImportTime', new Date().toISOString());
                     await buildFullPedigree();
                     saveToStorage();
+                    await saveToFile();
                     console.log(`Imported ${animals.length} animals from Google Sheets`);
                 }
             }
@@ -2694,14 +4409,14 @@
                             ${buildAnimalBox(maternalDam, 'maternal-dam', 'M.Dam')}
                         </div>
                         <div class="tree-column">
-                            ${buildAnimalBox(animal.gp3_1 || '', 'great-gp', 'P.P.Sire')}
-                            ${buildAnimalBox(animal.gp3_2 || '', 'great-gp', 'P.P.Dam')}
-                            ${buildAnimalBox(animal.gp4_1 || '', 'great-gp', 'P.M.Sire')}
-                            ${buildAnimalBox(animal.gp4_2 || '', 'great-gp', 'P.M.Dam')}
-                            ${buildAnimalBox(animal.gp3_3 || '', 'great-gp', 'M.P.Sire')}
-                            ${buildAnimalBox(animal.gp3_4 || '', 'great-gp', 'M.P.Dam')}
-                            ${buildAnimalBox(animal.gp4_3 || '', 'great-gp', 'M.M.Sire')}
-                            ${buildAnimalBox(animal.gp4_4 || '', 'great-gp', 'M.M.Dam')}
+                            ${buildAnimalBox(animal.gp3_1 || '', 'great-gp sire-line', 'P.P.Sire')}
+                            ${buildAnimalBox(animal.gp3_2 || '', 'great-gp dam-line', 'P.P.Dam')}
+                            ${buildAnimalBox(animal.gp4_1 || '', 'great-gp sire-line', 'M.P.Sire')}
+                            ${buildAnimalBox(animal.gp4_2 || '', 'great-gp dam-line', 'M.P.Dam')}
+                            ${buildAnimalBox(animal.gp3_3 || '', 'great-gp sire-line', 'P.M.Sire')}
+                            ${buildAnimalBox(animal.gp3_4 || '', 'great-gp dam-line', 'P.M.Dam')}
+                            ${buildAnimalBox(animal.gp4_3 || '', 'great-gp sire-line', 'M.M.Sire')}
+                            ${buildAnimalBox(animal.gp4_4 || '', 'great-gp dam-line', 'M.M.Dam')}
                         </div>
                     </div>
                 </div>
@@ -2755,14 +4470,14 @@
             const maternalSire = getAnimal(animal.maternalSire);
             const maternalDam = getAnimal(animal.maternalDam);
 
-            const gp1_1 = getAnimal(animal.gp1_1);
-            const gp1_2 = getAnimal(animal.gp1_2);
-            const gp1_3 = getAnimal(animal.gp1_3);
-            const gp1_4 = getAnimal(animal.gp1_4);
-            const gp2_1 = getAnimal(animal.gp2_1);
-            const gp2_2 = getAnimal(animal.gp2_2);
-            const gp2_3 = getAnimal(animal.gp2_3);
-            const gp2_4 = getAnimal(animal.gp2_4);
+            const gp1_1 = getAnimal(animal.gp3_1);
+            const gp1_2 = getAnimal(animal.gp3_2);
+            const gp1_3 = getAnimal(animal.gp3_3);
+            const gp1_4 = getAnimal(animal.gp3_4);
+            const gp2_1 = getAnimal(animal.gp4_1);
+            const gp2_2 = getAnimal(animal.gp4_2);
+            const gp2_3 = getAnimal(animal.gp4_3);
+            const gp2_4 = getAnimal(animal.gp4_4);
 
             const formatDate = (dateStr) => {
                 if (!dateStr) return '';
@@ -2865,35 +4580,51 @@
                             border-collapse: collapse;
                             width: 100%;
                         }
+                        .pedigree-table th {
+                            background: #333;
+                            color: #fff;
+                            padding: 10px 5px;
+                            font-size: 11px;
+                            text-transform: uppercase;
+                            border: 1px solid #333;
+                        }
                         .pedigree-table td {
                             border: 1px solid #333;
-                            padding: 12px 15px;
+                            padding: 8px 5px;
                             text-align: center;
-                            font-size: 13px;
+                            font-size: 11px;
                             vertical-align: middle;
-                            min-height: 40px;
+                            min-height: 30px;
+                            width: 25%;
                         }
                         .pedigree-table td.sire-line {
-                            background: #fff;
+                            background: #e8f4fc;
                         }
                         .pedigree-table td.dam-line {
-                            background: #fff;
+                            background: #fce8e8;
                         }
                         .pedigree-table td.subject {
-                            background: #fff;
+                            background: #e8e8e8;
                             border-color: #333;
                             font-weight: bold;
-                            border-width: 2px;
+                            vertical-align: middle;
+                            text-align: center;
+                        }
+                        .pedigree-table td[rowspan="8"],
+                        .pedigree-table td[rowspan="4"],
+                        .pedigree-table td[rowspan="2"] {
+                            vertical-align: middle;
+                            text-align: center;
                         }
                         .pedigree-table td .label {
                             font-size: 7px;
-                            color: #888;
+                            color: #666;
                             text-transform: uppercase;
                             display: block;
                             margin-bottom: 2px;
                         }
-                        .pedigree-table td .tag { font-weight: bold; display: block; font-size: 14px; }
-                        .pedigree-table td .name { font-size: 10px; color: #666; font-style: italic; }
+                        .pedigree-table td .tag { font-weight: bold; display: block; font-size: 12px; }
+                        .pedigree-table td .name { font-size: 9px; color: #666; font-style: italic; }
                         .pedigree-table td.empty {
                             background: #f5f5f5;
                             color: #999;
@@ -2937,60 +4668,86 @@
 
                         <table class="pedigree-table">
                             <tr>
-                                <td rowspan="8" class="subject">
-                                    <span class="label">Subject</span>
+                                <th>Generation 0</th>
+                                <th>Generation 1</th>
+                                <th>Generation 2</th>
+                                <th>Generation 3</th>
+                            </tr>
+                            <tr>
+                                <td class="subject" rowspan="8">
                                     <span class="tag">${animal.tagNo}</span>
+                                    ${animal.name ? `<span class="name">${animal.name}</span>` : ''}
                                 </td>
-                                <td rowspan="4" class="sire-line">
+                                <td class="sire-line" rowspan="4">
                                     <span class="label">Sire</span>
-                                    <span class="tag">${sire ? sire.tagNo : 'Unknown'}</span>
+                                    <span class="tag">${sire ? sire.tagNo : '-'}</span>
                                 </td>
-                                <td rowspan="2" class="sire-line">
+                                <td class="sire-line" rowspan="2">
                                     <span class="label">P.Sire</span>
-                                    <span class="tag">${paternalSire ? paternalSire.tagNo : 'Unknown'}</span>
+                                    <span class="tag">${paternalSire ? paternalSire.tagNo : '-'}</span>
                                 </td>
-                                <td class="sire-line"><span class="label">P.P.Sire</span>${gp1_1 ? gp1_1.tagNo : 'Unknown'}</td>
-                                <td class="dam-line"><span class="label">P.P.Dam</span>${gp1_2 ? gp1_2.tagNo : 'Unknown'}</td>
+                                <td class="sire-line">
+                                    <span class="label">P.P.Sire</span>
+                                    <span class="tag">${gp1_1 ? gp1_1.tagNo : '-'}</span>
+                                </td>
                             </tr>
                             <tr>
-                                <td class="sire-line"><span class="label">P.M.Sire</span>${gp1_3 ? gp1_3.tagNo : 'Unknown'}</td>
-                                <td class="dam-line"><span class="label">P.M.Dam</span>${gp1_4 ? gp1_4.tagNo : 'Unknown'}</td>
+                                <td class="dam-line">
+                                    <span class="label">P.P.Dam</span>
+                                    <span class="tag">${gp1_2 ? gp1_2.tagNo : '-'}</span>
+                                </td>
                             </tr>
                             <tr>
-                                <td rowspan="2" class="dam-line">
+                                <td class="dam-line" rowspan="2">
                                     <span class="label">P.Dam</span>
-                                    <span class="tag">${paternalDam ? paternalDam.tagNo : 'Unknown'}</span>
+                                    <span class="tag">${paternalDam ? paternalDam.tagNo : '-'}</span>
                                 </td>
-                                <td colspan="2"></td>
+                                <td class="sire-line">
+                                    <span class="label">P.M.Sire</span>
+                                    <span class="tag">${gp1_3 ? gp1_3.tagNo : '-'}</span>
+                                </td>
                             </tr>
                             <tr>
-                                <td colspan="2"></td>
+                                <td class="dam-line">
+                                    <span class="label">P.M.Dam</span>
+                                    <span class="tag">${gp1_4 ? gp1_4.tagNo : '-'}</span>
+                                </td>
                             </tr>
                             <tr>
-                                <td rowspan="4" class="dam-line">
+                                <td class="dam-line" rowspan="4">
                                     <span class="label">Dam</span>
-                                    <span class="tag">${dam ? dam.tagNo : 'Unknown'}</span>
+                                    <span class="tag">${dam ? dam.tagNo : '-'}</span>
                                 </td>
-                                <td rowspan="2" class="sire-line">
+                                <td class="sire-line" rowspan="2">
                                     <span class="label">M.Sire</span>
-                                    <span class="tag">${maternalSire ? maternalSire.tagNo : 'Unknown'}</span>
+                                    <span class="tag">${maternalSire ? maternalSire.tagNo : '-'}</span>
                                 </td>
-                                <td class="sire-line"><span class="label">M.P.Sire</span>${gp2_1 ? gp2_1.tagNo : 'Unknown'}</td>
-                                <td class="dam-line"><span class="label">M.P.Dam</span>${gp2_2 ? gp2_2.tagNo : 'Unknown'}</td>
+                                <td class="sire-line">
+                                    <span class="label">M.P.Sire</span>
+                                    <span class="tag">${gp2_1 ? gp2_1.tagNo : '-'}</span>
+                                </td>
                             </tr>
                             <tr>
-                                <td class="sire-line"><span class="label">M.M.Sire</span>${gp2_3 ? gp2_3.tagNo : 'Unknown'}</td>
-                                <td class="dam-line"><span class="label">M.M.Dam</span>${gp2_4 ? gp2_4.tagNo : 'Unknown'}</td>
+                                <td class="dam-line">
+                                    <span class="label">M.P.Dam</span>
+                                    <span class="tag">${gp2_2 ? gp2_2.tagNo : '-'}</span>
+                                </td>
                             </tr>
                             <tr>
-                                <td rowspan="2" class="dam-line">
+                                <td class="dam-line" rowspan="2">
                                     <span class="label">M.Dam</span>
-                                    <span class="tag">${maternalDam ? maternalDam.tagNo : 'Unknown'}</span>
+                                    <span class="tag">${maternalDam ? maternalDam.tagNo : '-'}</span>
                                 </td>
-                                <td colspan="2"></td>
+                                <td class="sire-line">
+                                    <span class="label">M.M.Sire</span>
+                                    <span class="tag">${gp2_3 ? gp2_3.tagNo : '-'}</span>
+                                </td>
                             </tr>
                             <tr>
-                                <td colspan="2"></td>
+                                <td class="dam-line">
+                                    <span class="label">M.M.Dam</span>
+                                    <span class="tag">${gp2_4 ? gp2_4.tagNo : '-'}</span>
+                                </td>
                             </tr>
                         </table>
                     </div>
