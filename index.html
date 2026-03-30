@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sheep Pedigree Manager - Jembella Farm</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- ============================================================================
+     * SIDEBAR NAVIGATION
+     * Collapsible sidebar with navigation links and animal count
+     * ============================================================================ -->
+    <button class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
+    
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h2>🐑 Sheep Pedigree</h2>
+        </div>
+        
+        <nav class="sidebar-nav">
+            <a class="nav-item active" onclick="navigateTo('home')">
+                <span class="icon">🏠</span>
+                <span>Home / All Animals</span>
+            </a>
+            <a class="nav-item" onclick="showAddModal()">
+                <span class="icon">➕</span>
+                <span>Add New Animal</span>
+            </a>
+            <a class="nav-item" onclick="navigateTo('search')">
+                <span class="icon">🔍</span>
+                <span>Search</span>
+            </a>
+            
+            <div class="nav-divider"></div>
+            
+            <a class="nav-item" onclick="navigateTo('weight')">
+                <span class="icon">📊</span>
+                <span>Weight Tracking</span>
+            </a>
+            <a class="nav-item" onclick="navigateTo('breeding')">
+                <span class="icon">🧬</span>
+                <span>Breeding Compare</span>
+            </a>
+            <a class="nav-item" onclick="navigateTo('settings')">
+                <span class="icon">⚙️</span>
+                <span>Advanced Settings</span>
+            </a>
+        </nav>
+        
+        <div class="sidebar-footer">
+            <div>Version 1.0.0</div>
+            <div style="margin-top: 5px;">${animals.length} animals loaded</div>
+        </div>
+    </aside>
+    
+    <!-- ============================================================================
+     * MAIN CONTENT AREA
+     * Contains header, list view, detail view, and modals
+     * ============================================================================ -->
+    <div class="main-content" id="mainContent">
+    <div class="container">
+        <header>
+            <h1>🐑 <span>Sheep Pedigree Manager</span></h1>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn btn-secondary" onclick="navigateTo('settings')">⚙️ Settings</button>
+                <button class="btn btn-primary" onclick="showAddModal()">+ Add Animal</button>
+            </div>
+        </header>
+
+        <!-- ============================================================================
+         * LIST VIEW
+         * Grid display of animal cards with search, filter, sort, and pagination
+         * ============================================================================ -->
+        <div id="listView" class="list-view">
+            <div class="stats-bar" id="statsBar">
+                <div class="stat-item"><div class="value">0</div><div class="label">Total</div></div>
+                <div class="stat-item"><div class="value">0</div><div class="label">Males</div></div>
+                <div class="stat-item"><div class="value">0</div><div class="label">Females</div></div>
+                <div class="stat-item"><div class="value">0</div><div class="label">Showing</div></div>
+            </div>
+            
+            <div class="search-bar">
+                <input type="text" id="searchInput" placeholder="🔍 Search by tag, name, or breeder..." oninput="applyFiltersAndSort()">
+                <select class="filter-select" id="filterSelect" onchange="applyFiltersAndSort()">
+                    <option value="all">All Animals</option>
+                    <option value="male">Males Only</option>
+                    <option value="female">Females Only</option>
+                </select>
+                <select class="filter-select" id="sortSelect" onchange="applyFiltersAndSort()">
+                    <option value="tagDesc">Tag (Newest)</option>
+                    <option value="tagAsc">Tag (Oldest)</option>
+                    <option value="dobDesc">DOB (Newest)</option>
+                    <option value="dobAsc">DOB (Oldest)</option>
+                    <option value="breeder">By Breeder</option>
+                    <option value="name">By Name</option>
+                </select>
+            </div>
+            
+            <div id="animalList" class="animal-list"></div>
+            <div id="emptyState" class="empty-state">
+                <h3>No animals yet</h3>
+                <p>Click "Add Animal" or import from Google Sheets to get started</p>
+            </div>
+            <div id="pagination" class="pagination"></div>
+        </div>
+
+        <!-- ============================================================================
+         * DETAIL VIEW
+         * Single animal detail with pedigree tree diagram
+         * ============================================================================ -->
+        <div id="detailView" class="detail-view">
+            <a class="back-link" onclick="showListView()">← Back to List</a>
+            <div id="animalDetail"></div>
+        </div>
+    </div>
+
+    <!-- ============================================================================
+     * ADD/EDIT ANIMAL MODAL
+     * Form modal for creating or editing animal records
+     * ============================================================================ -->
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Add New Animal</h2>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <form id="animalForm" onsubmit="saveAnimal(event)">
+                <input type="hidden" id="editId">
+                
+                <div class="form-section">
+                    <h3>Basic Information</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Tag Number *</label>
+                            <input type="text" id="tagNo" required placeholder="e.g., 250001">
+                        </div>
+                        <div class="form-group">
+                            <label>Name</label>
+                            <input type="text" id="name" placeholder="e.g., Sally, Power, etc.">
+                        </div>
+                        <div class="form-group">
+                            <label>Breeder</label>
+                            <input type="text" id="breeder" placeholder="e.g., Jembella Farm">
+                        </div>
+                        <div class="form-group">
+                            <label>Owner</label>
+                            <input type="text" id="owner" placeholder="e.g., Owner Name">
+                        </div>
+                        <div class="form-group">
+                            <label>Sex *</label>
+                            <select id="sex" required>
+                                <option value="">Select...</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Breed</label>
+                            <input type="text" id="breed" placeholder="e.g., Australian White">
+                        </div>
+                        <div class="form-group">
+                            <label>Date of Birth</label>
+                            <input type="date" id="dob">
+                        </div>
+                        <div class="form-group">
+                            <label>Multiple Birth</label>
+                            <select id="multiple">
+                                <option value="Single">Single</option>
+                                <option value="Twin">Twin</option>
+                                <option value="Triplet">Triplet</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="grid-column: span 2;">
+                            <label>Notes</label>
+                            <input type="text" id="notes" placeholder="Any additional notes...">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h3>Pedigree (Tag Numbers)</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Sire (Father)</label>
+                            <input type="text" id="sire" placeholder="Tag No." onchange="autoFillAncestry()">
+                        </div>
+                        <div class="form-group">
+                            <label>Dam (Mother)</label>
+                            <input type="text" id="dam" placeholder="Tag No." onchange="autoFillAncestry()">
+                        </div>
+                    </div>
+                    <div class="form-grid" style="margin-top: 15px;">
+                        <div class="form-group">
+                            <label>Paternal Sire (Father's Sire)</label>
+                            <input type="text" id="paternalSire" placeholder="Tag No.">
+                        </div>
+                        <div class="form-group">
+                            <label>Paternal Dam (Father's Dam)</label>
+                            <input type="text" id="paternalDam" placeholder="Tag No.">
+                        </div>
+                        <div class="form-group">
+                            <label>Maternal Sire (Mother's Sire)</label>
+                            <input type="text" id="maternalSire" placeholder="Tag No.">
+                        </div>
+                        <div class="form-group">
+                            <label>Maternal Dam (Mother's Dam)</label>
+                            <input type="text" id="maternalDam" placeholder="Tag No.">
+                        </div>
+                    </div>
+                    <div class="form-grid" style="margin-top: 15px;">
+                        <div class="form-group">
+                            <label>P.G.Sire (P.G.Sire)</label>
+                            <input type="text" id="gp1_1" placeholder="Tag No.">
+                        </div>
+                        <div class="form-group">
+                            <label>P.G.Dam (P.G.Dam)</label>
+                            <input type="text" id="gp1_2" placeholder="Tag No.">
+                        </div>
+                        <div class="form-group">
+                            <label>P.G.Sire2 (P.G.Sire)</label>
+                            <input type="text" id="gp1_3" placeholder="Tag No.">
+                        </div>
+                        <div class="form-group">
+                            <label>P.G.Dam2 (P.G.Dam)</label>
+                            <input type="text" id="gp1_4" placeholder="Tag No.">
+                        </div>
+                        <div class="form-group">
+                            <label>M.G.Sire (M.G.Sire)</label>
+                            <input type="text" id="gp2_1" placeholder="Tag No.">
+                        </div>
+                        <div class="form-group">
+                            <label>M.G.Dam (M.G.Dam)</label>
+                            <input type="text" id="gp2_2" placeholder="Tag No.">
+                        </div>
+                        <div class="form-group">
+                            <label>M.G.Sire2 (M.G.Sire)</label>
+                            <input type="text" id="gp2_3" placeholder="Tag No.">
+                        </div>
+                        <div class="form-group">
+                            <label>M.G.Dam2 (M.G.Dam)</label>
+                            <input type="text" id="gp2_4" placeholder="Tag No.">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="action-buttons">
+                    <button type="submit" class="btn btn-primary">Save Animal</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                    <button type="button" id="deleteBtn" class="btn btn-danger" style="display:none;" onclick="deleteAnimal()">Delete</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============================================================================
+     * STORAGE SETUP MODAL
+     * First-time setup for selecting data storage location
+     * ============================================================================ -->
+    <div id="storageSetupModal" class="modal">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header">
+                <h2>🐑 Welcome to Sheep Pedigree Manager!</h2>
+            </div>
+            <div class="settings-section">
+                <h3>📁 Choose Where to Store Your Data</h3>
+                <p style="color: #b0b0b0; margin-bottom: 15px; line-height: 1.6;">
+                    Select a folder on your computer to store your sheep and weight tracking data. 
+                    This allows you to keep your data safe and access it even if you clear your browser cache.
+                </p>
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <button class="btn btn-primary" onclick="selectStorageFolder()">📂 Choose Folder</button>
+                    <button class="btn btn-secondary" onclick="useBrowserStorage()">💾 Use Browser Storage (Temporary)</button>
+                </div>
+                <p id="storageSetupStatus" style="color: #4ecdc4; margin-top: 15px; display: none;"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================================
+     * SETTINGS MODAL
+     * Configuration options for display and data management
+     * ============================================================================ -->
+    <div id="settingsModal" class="modal">
+        <div class="modal-content" style="max-width: 700px;">
+            <div class="modal-header">
+                <h2>⚙️ Advanced Settings</h2>
+                <button class="close-btn" onclick="closeSettingsModal()">&times;</button>
+            </div>
+            
+            <div class="settings-section">
+                <h3>📁 Data Storage</h3>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Storage Location
+                        <small id="storageLocationStatus">No folder selected</small>
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn btn-secondary btn-small" onclick="selectStorageFolder()">Change Folder</button>
+                        <button class="btn btn-secondary btn-small" onclick="loadFromExistingFolder()">Load from Existing</button>
+                    </div>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Backup Options
+                        <small>Export or import your data</small>
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn btn-secondary btn-small" onclick="exportBackup()">📤 Export Backup</button>
+                        <button class="btn btn-secondary btn-small" onclick="document.getElementById('importBackupInput').click()">📥 Import Backup</button>
+                        <input type="file" id="importBackupInput" accept=".json" style="display:none" onchange="importBackup(event)">
+                    </div>
+                </div>
+            </div>
+
+            <div class="settings-section">
+                <h3>📊 Display Options</h3>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Items per page
+                        <small>Number of animals shown on each page</small>
+                    </div>
+                    <select class="filter-select" id="itemsPerPage" onchange="updateSettings()">
+                        <option value="12">12</option>
+                        <option value="24" selected>24</option>
+                        <option value="48">48</option>
+                        <option value="96">96</option>
+                        <option value="0">All</option>
+                    </select>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Default Sort
+                        <small>How animals are sorted in the list</small>
+                    </div>
+                    <select class="filter-select" id="defaultSort" onchange="updateSettings()">
+                        <option value="tagDesc">Tag Number (Newest first)</option>
+                        <option value="tagAsc">Tag Number (Oldest first)</option>
+                        <option value="dobDesc">Birth Date (Newest first)</option>
+                        <option value="dobAsc">Birth Date (Oldest first)</option>
+                        <option value="breeder">By Breeder</option>
+                        <option value="name">By Name</option>
+                    </select>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Default Filter
+                        <small>Filter animals by default</small>
+                    </div>
+                    <select class="filter-select" id="defaultFilter" onchange="updateSettings()">
+                        <option value="all">All Animals</option>
+                        <option value="male">Males Only</option>
+                        <option value="female">Females Only</option>
+                    </select>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Default Breeder
+                        <small>Pre-fill breeder when adding new animal</small>
+                    </div>
+                    <input type="text" id="defaultBreeder" onchange="updateSettings()" placeholder="e.g., Jembella Farm" style="padding: 8px; border-radius: 4px; border: 1px solid #444; background: #1a1a2e; color: #fff;">
+                </div>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Default Breed
+                        <small>Pre-fill breed when adding new animal</small>
+                    </div>
+                    <input type="text" id="defaultBreed" onchange="updateSettings()" placeholder="e.g., Australian White" style="padding: 8px; border-radius: 4px; border: 1px solid #444; background: #1a1a2e; color: #fff;">
+                </div>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Logo
+                        <small>Upload image or enter URL for logo on pedigree</small>
+                    </div>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <input type="file" id="logoUpload" accept="image/*" onchange="handleLogoUpload(this)" style="color: #fff;">
+                        <input type="text" id="logoUrl" onchange="updateSettings()" placeholder="Or paste URL..." style="padding: 8px; border-radius: 4px; border: 1px solid #444; background: #1a1a2e; color: #fff; flex: 1;">
+                    </div>
+                    <div id="logoPreview" style="margin-top: 5px;"></div>
+                    <button onclick="clearLogo()" style="margin-top: 5px; padding: 4px 8px; font-size: 11px;">Clear Logo</button>
+                </div>
+            </div>
+            
+            <div class="settings-section">
+                <h3>💾 Data Management</h3>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Export as JSON
+                        <small>Download all data as a JSON file</small>
+                    </div>
+                    <button class="btn-settings" onclick="exportToJSON()">📥 Export JSON</button>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Export as CSV
+                        <small>Download all data as a CSV file</small>
+                    </div>
+                    <button class="btn-settings" onclick="exportToCSV()">📥 Export CSV</button>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Import from File
+                        <small>Load data from CSV (Google Sheets export) or JSON backup file</small>
+                    </div>
+                    <button class="btn-settings" onclick="document.getElementById('importFileInput').click()">📤 Import File</button>
+                    <input type="file" id="importFileInput" accept=".csv,.json" style="display:none" onchange="importFromFile(event)">
+                </div>
+            </div>
+            
+            <div class="settings-section">
+                <h3>📋 How to Import from Google Sheets</h3>
+                <div style="color: #b0b0b0; font-size: 0.9rem; line-height: 1.6;">
+                    <p><strong>Step 1:</strong> Open your Google Sheet</p>
+                    <p><strong>Step 2:</strong> Go to <em>File → Download → Comma-separated values (.csv)</em></p>
+                    <p><strong>Step 3:</strong> Save the CSV file to your computer</p>
+                    <p><strong>Step 4:</strong> Click "Import File" above and select your CSV</p>
+                    <p style="margin-top: 10px; color: #4ecdc4;"><strong>Note:</strong> Your CSV should have these columns: Tag Number, Birth Date, Mother Tag Number, Father Tag Number, Name, Notes, SEX, Multiple, Breeder</p>
+                </div>
+            </div>
+            
+            <div class="settings-section">
+                <h3>📊 Weight Tracking Import</h3>
+                <div style="color: #b0b0b0; font-size: 0.9rem; line-height: 1.6; margin-bottom: 15px;">
+                    <p>Import weight records from a CSV file. Animals are matched by Tag Number.</p>
+                    <p style="margin-top: 5px; color: #4ecdc4;"><strong>CSV Columns:</strong> Tag Number, Date, Weight</p>
+                </div>
+                <button class="btn btn-primary" onclick="document.getElementById('weightImportFileInput').click()">📤 Import Weight CSV</button>
+                <input type="file" id="weightImportFileInput" accept=".csv" style="display:none" onchange="importWeightFromFile(event)">
+            </div>
+            
+            <div class="settings-section">
+                <h3>⚠️ Danger Zone</h3>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Clear All Data
+                        <small>Remove all animals from local storage</small>
+                    </div>
+                    <button class="btn btn-danger" onclick="clearAllData()">🗑️ Clear All</button>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Reset to Defaults
+                        <small>Clear all data AND reset all settings</small>
+                    </div>
+                    <button class="btn btn-danger" onclick="resetToDefaults()">🔄 Full Reset</button>
+                </div>
+            </div>
+            
+            <div class="settings-section">
+                <h3>ℹ️ Information</h3>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Total Animals
+                    </div>
+                    <span id="statsTotal">0</span>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Males
+                    </div>
+                    <span id="statsMales">0</span>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Females
+                    </div>
+                    <span id="statsFemales">0</span>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Last Imported
+                    </div>
+                    <span id="statsLastImport">Never</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================================
+     * WEIGHT MAPPING MODAL
+     * Map reference numbers to tag numbers for weight import
+     * ============================================================================ -->
+    <div id="weightMappingModal" class="modal">
+        <div class="modal-content" style="max-width: 600px;">
+            <div class="modal-header">
+                <h2>🔗 Map Referance Numbers to Tag Numbers</h2>
+                <button class="close-btn" onclick="closeWeightMappingModal()">&times;</button>
+            </div>
+            <div class="weight-mapping-container">
+                <p style="color: #b0b0b0; margin-bottom: 15px;">Enter the Tag Number for each Referance Number found in your CSV:</p>
+                <div id="weightMappingInputs"></div>
+            </div>
+            <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px;">
+                <button class="btn btn-secondary" onclick="closeWeightMappingModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="importWeightsWithMapping()">Import Weight Records</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================================
+     * WEIGHT TRACKING MODAL
+     * Track and compare sheep weight growth
+     * ============================================================================ -->
+    <div id="weightModal" class="modal">
+        <div class="modal-content" style="max-width: 1200px; width: 95%;">
+            <div class="modal-header">
+                <h2>📊 Weight Tracking</h2>
+                <button class="close-btn" onclick="closeWeightModal()">&times;</button>
+            </div>
+            <div class="weight-tracking-container">
+                <div class="weight-filters">
+                    <input type="text" id="weightSearchInput" class="form-input" placeholder="Search by tag, name, or breeder..." oninput="applyWeightFilters()">
+                    <select id="weightSexFilter" class="filter-select" onchange="applyWeightFilters()">
+                        <option value="all">All Sexes</option>
+                        <option value="male">Males Only</option>
+                        <option value="female">Females Only</option>
+                    </select>
+                    <select id="weightBreedFilter" class="filter-select" onchange="applyWeightFilters()">
+                        <option value="all">All Breeds</option>
+                    </select>
+                </div>
+                <div class="weight-controls">
+                    <div class="weight-animal-select">
+                        <h3>Select Animals to Compare</h3>
+                        <div class="animal-checkbox-list" id="animalCheckboxList">
+                        </div>
+                        <button class="btn btn-primary" onclick="updateWeightChart()">Update Chart</button>
+                    </div>
+                    <div class="weight-actions">
+                        <h3>Add Weight Record</h3>
+                        <input type="text" id="weightTagInput" class="form-input" placeholder="Enter Tag Number...">
+                        <input type="date" id="weightDate" class="form-input">
+                        <input type="number" id="weightValue" class="form-input" placeholder="Weight (kg)" step="0.1">
+                        <input type="text" id="weightComment" class="form-input" placeholder="Notes (optional)">
+                        <button class="btn btn-primary" onclick="addWeightRecord()">Add Weight</button>
+                    </div>
+                </div>
+                <div class="weight-chart-container">
+                    <canvas id="weightChart"></canvas>
+                </div>
+                <div class="weight-records">
+                    <h3>Weight Records</h3>
+                    <div id="weightRecordsTable"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================================
+     * BREEDING COMPARE MODAL
+     * Compare sheep pedigrees and highlight genetic crossovers
+     * ============================================================================ -->
+    <div id="breedingCompareModal" class="modal">
+        <div class="modal-content" style="max-width: 1100px; width: 95%;">
+            <div class="modal-header">
+                <h2>🧬 Breeding Comparison</h2>
+                <button class="close-btn" onclick="closeBreedingCompareModal()">&times;</button>
+            </div>
+            <div class="breeding-compare-container">
+                <div class="breeding-select-section">
+                    <div class="breeding-select-box">
+                        <h3>Select Sheep 1</h3>
+                        <div class="autocomplete-wrapper">
+                            <input type="text" id="breedingSheep1" class="form-input" 
+                                   placeholder="Enter Tag Number..." 
+                                   oninput="breedingSheep1Changed()"
+                                   autocomplete="off">
+                            <div id="breedingSheep1Suggestions" class="autocomplete-suggestions"></div>
+                        </div>
+                        <div id="breedingSheep1Info" class="breeding-sheep-info"></div>
+                    </div>
+                    <div class="breeding-select-box">
+                        <h3>Select Sheep 2</h3>
+                        <div class="autocomplete-wrapper">
+                            <input type="text" id="breedingSheep2" class="form-input" 
+                                   placeholder="Enter Tag Number..." 
+                                   oninput="breedingSheep2Changed()"
+                                   autocomplete="off">
+                            <div id="breedingSheep2Suggestions" class="autocomplete-suggestions"></div>
+                        </div>
+                        <div id="breedingSheep2Info" class="breeding-sheep-info"></div>
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="comparePedigrees()">Compare Pedigrees</button>
+                <div id="breedingResults" class="breeding-results"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</div>
+</body>
+</html>
