@@ -946,6 +946,21 @@
             
             let resultsHTML = '<div class="breeding-summary">';
             
+            if (inbreedingCoeff > 0) {
+                resultsHTML += `
+                    <div class="coefficient">Inbreeding Coefficient: ${inbreedingCoeff.toFixed(2)}%</div>
+                    <div class="inbreeding-explanation">
+                        <strong>ℹ️ About Inbreeding Coefficient:</strong>
+                        <p>The inbreeding coefficient (F) measures the probability that two alleles are identical by descent. Higher values indicate more genetic similarity between the parents.</p>
+                        <ul>
+                            <li>< 6.25% - Low risk (diverse genetics)</li>
+                            <li>6.25-12.5% - Moderate (acceptable for breeding)</li>
+                            <li>> 12.5% - High (increased health risks)</li>
+                        </ul>
+                    </div>
+                `;
+            }
+            
             if (commonAncestors.length > 0) {
                 resultsHTML += `
                     <h3>⚠️ ${commonAncestors.length} Common Ancestor${commonAncestors.length > 1 ? 's' : ''} Found!</h3>
@@ -961,21 +976,6 @@
                 `;
             } else {
                 resultsHTML += '<h3>✅ No Common Ancestors - Genetic Diversity!</h3>';
-            }
-            
-            if (inbreedingCoeff > 0) {
-                resultsHTML += `
-                    <div class="coefficient">Inbreeding Coefficient: ${inbreedingCoeff.toFixed(2)}%</div>
-                    <div class="inbreeding-explanation">
-                        <strong>ℹ️ About Inbreeding Coefficient:</strong>
-                        <p>The inbreeding coefficient (F) measures the probability that two alleles are identical by descent. Higher values indicate more genetic similarity between the parents.</p>
-                        <ul>
-                            <li>< 6.25% - Low risk (diverse genetics)</li>
-                            <li>6.25-12.5% - Moderate (acceptable for breeding)</li>
-                            <li>> 12.5% - High (increased health risks)</li>
-                        </ul>
-                    </div>
-                `;
             }
             
             resultsHTML += '</div>';
@@ -1722,6 +1722,106 @@
             showToast('All data has been cleared', 'success');
         }
 
+        function rebuildPedigrees() {
+            if (!confirm('Rebuild all pedigrees from parent/child data? This will update all animals.')) return;
+            
+            animals.forEach(a => delete a._pedigreeBuilt);
+            
+            showProgressModal('Rebuilding Pedigrees...', animals.length, async (updateProgress) => {
+                await buildFullPedigree(updateProgress);
+                saveToStorage();
+                applyFiltersAndSort();
+                updateStats();
+                showToast('All pedigrees have been rebuilt!', 'success');
+                closeSettingsModal();
+            });
+        }
+
+        function analyzePedigrees() {
+            const lookup = new Map();
+            animals.forEach(a => lookup.set(a.tagNo, a));
+            
+            const issues = [];
+            
+            function checkCircular(animal, path = new Set()) {
+                if (path.has(animal.tagNo)) return true;
+                
+                path.add(animal.tagNo);
+                
+                if (animal.sire && lookup.has(animal.sire)) {
+                    const sire = lookup.get(animal.sire);
+                    if (checkCircular(sire, new Set(path))) return true;
+                }
+                if (animal.dam && lookup.has(animal.dam)) {
+                    const dam = lookup.get(animal.dam);
+                    if (checkCircular(dam, new Set(path))) return true;
+                }
+                
+                return false;
+            }
+            
+            animals.forEach(animal => {
+                if (animal.sire && animal.sire !== animal.tagNo) {
+                    const sire = lookup.get(animal.sire);
+                    if (sire && sire.sex && sire.sex.toLowerCase() === 'female') {
+                        issues.push({ tagNo: animal.tagNo, issue: 'Sire is female', current: animal.sire + ' (Female)', field: 'sire' });
+                    }
+                }
+                
+                if (animal.dam && animal.dam !== animal.tagNo) {
+                    const dam = lookup.get(animal.dam);
+                    if (dam && dam.sex && dam.sex.toLowerCase() === 'male') {
+                        issues.push({ tagNo: animal.tagNo, issue: 'Dam is male', current: animal.dam + ' (Male)', field: 'dam' });
+                    }
+                }
+                
+                if (checkCircular(animal)) {
+                    issues.push({ tagNo: animal.tagNo, issue: 'Circular reference', current: 'Animal appears in own ancestry', field: 'circular' });
+                }
+            });
+            
+            const resultsDiv = document.getElementById('analysisResults');
+            
+            if (issues.length === 0) {
+                resultsDiv.innerHTML = `
+                    <div style="text-align: center; padding: 40px; color: #4ecdc4;">
+                        <div style="font-size: 48px; margin-bottom: 15px;">✓</div>
+                        <div style="font-size: 1.2rem;">No pedigree issues found!</div>
+                        <div style="color: #888; margin-top: 10px;">All animals have valid parent relationships.</div>
+                    </div>
+                `;
+            } else {
+                let html = `
+                    <div style="margin-bottom: 15px; color: #b0b0b0;">
+                        Found ${issues.length} issue${issues.length !== 1 ? 's' : ''}:
+                    </div>
+                `;
+                
+                issues.forEach((issue, idx) => {
+                    html += `
+                        <div style="background: #1a1a2e; border-radius: 8px; padding: 15px; margin-bottom: 10px; border-left: 4px solid #ff6b6b;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <div style="font-weight: bold; color: #fff;">${idx + 1}. ${issue.tagNo}</div>
+                                    <div style="color: #ff6b6b; margin-top: 5px;">${issue.issue}</div>
+                                    <div style="color: #888; font-size: 0.9rem;">Current: ${issue.current || '(empty)'}</div>
+                                </div>
+                                <button class="btn btn-secondary btn-small" onclick="editAnimal('${issue.tagNo}', '${issue.field}', '${issue.issue.replace(/'/g, "\\'")}')">Fix</button>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                resultsDiv.innerHTML = html;
+            }
+            
+            document.getElementById('analysisModal').classList.add('active');
+        }
+
+        function closeAnalysisModal() {
+            document.getElementById('analysisModal').classList.remove('active');
+        }
+
         function resetToDefaults() {
             if (!confirm('This will delete ALL data and reset ALL settings. Continue?')) return;
             if (!confirm(' FINAL WARNING: Everything will be lost!')) return;
@@ -1927,12 +2027,31 @@
             document.getElementById('addModal').classList.add('active');
         }
 
-        function editAnimal(id) {
-            const animal = animals.find(a => a.id === id);
+        function editAnimal(id, highlightField, issueDescription) {
+            const animal = animals.find(a => a.id === id || a.tagNo === id);
             if (!animal) return;
             
+            document.querySelectorAll('input, select').forEach(el => {
+                el.classList.remove('field-error');
+            });
+            
+            document.getElementById('editErrorMessage').style.display = 'none';
+            
+            if (issueDescription) {
+                const errorDiv = document.getElementById('editErrorMessage');
+                document.getElementById('editErrorTitle').textContent = '⚠️ ' + issueDescription;
+                errorDiv.style.display = 'block';
+                errorDiv.style.backgroundColor = 'rgba(255, 107, 107, 0.3)';
+                errorDiv.style.border = '2px solid #ff6b6b';
+                errorDiv.style.padding = '15px';
+                errorDiv.style.marginBottom = '15px';
+                errorDiv.style.borderRadius = '8px';
+                errorDiv.style.color = '#ff6b6b';
+                errorDiv.style.fontWeight = 'bold';
+            }
+            
             document.getElementById('modalTitle').textContent = 'Edit Animal';
-            document.getElementById('editId').value = id;
+            document.getElementById('editId').value = animal.id;
             document.getElementById('tagNo').value = animal.tagNo || '';
             document.getElementById('name').value = animal.name || '';
             document.getElementById('breeder').value = animal.breeder || '';
@@ -1957,6 +2076,7 @@
             document.getElementById('gp2_4').value = animal.gp2_4 || '';
             document.getElementById('notes').value = animal.notes || '';
             document.getElementById('deleteBtn').style.display = 'block';
+            
             document.getElementById('addModal').classList.add('active');
         }
 
@@ -2065,9 +2185,7 @@
             
             saveToStorage();
             
-            await buildFullPedigree();
-            saveToStorage();
-            
+            showToast('Sheep details saved successfully!', 'success');
             closeModal();
             renderAnimalList();
             

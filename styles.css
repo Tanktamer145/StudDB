@@ -186,6 +186,14 @@ h1 span {
     align-items: flex-start;
 }
 
+#addModal.active {
+    z-index: 1100;
+}
+
+#analysisModal.active {
+    z-index: 1050;
+}
+
 .modal-content {
     background: #1a1a2e;
     border-radius: 15px;
@@ -759,6 +767,20 @@ h1 span {
 .form-group select:focus {
     outline: none;
     border-color: #4ecdc4;
+}
+
+.field-error {
+    border: 2px solid #ff6b6b !important;
+    background: #2a1a1a !important;
+}
+
+.error-message {
+    background: rgba(255, 107, 107, 0.2);
+    border: 1px solid #ff6b6b;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 15px;
+    color: #ff6b6b;
 }
 
 .pedigree-table {
