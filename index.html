@@ -318,6 +318,13 @@
                         <input type="file" id="importBackupInput" accept=".json" style="display:none" onchange="importBackup(event)">
                     </div>
                 </div>
+                <div class="settings-row" id="reconnectFolderRow" style="display: none;">
+                    <div class="settings-label">
+                        Storage Folder
+                        <small>Re-select folder to enable auto-save</small>
+                    </div>
+                    <button class="btn btn-secondary" onclick="reconnectToFolder()">🔗 Reconnect to Folder</button>
+                </div>
 
                 <div class="settings-section">
                     <h3>🔧 Data Management</h3>
@@ -335,6 +342,22 @@
                         </div>
                         <button class="btn btn-secondary" onclick="analyzePedigrees()">🔍 Analyze Pedigrees</button>
                     </div>
+                </div>
+            </div>
+
+            <div class="settings-section">
+                <h3>💾 Auto-Save</h3>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Auto-Save Interval
+                        <small>Automatically save to filesystem at set interval (filesystem only)</small>
+                    </div>
+                    <select class="filter-select" id="autoSaveInterval" onchange="updateSettings()">
+                        <option value="0">Disabled</option>
+                        <option value="1">1 minute</option>
+                        <option value="5" selected>5 minutes</option>
+                        <option value="10">10 minutes</option>
+                    </select>
                 </div>
             </div>
 
@@ -496,6 +519,12 @@
                         Last Imported
                     </div>
                     <span id="statsLastImport">Never</span>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Last Saved
+                    </div>
+                    <span id="statsLastSaved">Never</span>
                 </div>
             </div>
         </div>

@@ -1608,6 +1608,43 @@ h1 span {
     animation: slideIn 0.3s ease;
 }
 
+.auto-save-notification {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: rgba(78, 205, 196, 0.95);
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    z-index: 1000;
+    animation: fadeInOut 3s ease-in-out forwards;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+
+@keyframes fadeInOut {
+    0% { opacity: 0; transform: translateY(10px); }
+    10% { opacity: 1; transform: translateY(0); }
+    90% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-10px); }
+}
+
+.reconnect-notification {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255, 107, 107, 0.95);
+    color: #fff;
+    padding: 15px 20px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    z-index: 2000;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    max-width: 90%;
+    width: 400px;
+}
+
 .toast.success {
     border-color: #2ecc71;
 }

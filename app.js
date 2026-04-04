@@ -23,8 +23,12 @@
             defaultBreeder: '',
             defaultBreed: '',
             logoUrl: '',
-            logoData: ''
+            logoData: '',
+            autoSaveInterval: 5
         };
+        
+        // Auto-save interval timer
+        let autoSaveTimer = null;
         
         // File System Access API variables
         let fileSystemHandle = null;
@@ -103,10 +107,12 @@
                     }
                 }
                 
+                const now = new Date().toISOString();
+                
                 const data = {
                     animals: animals,
                     settings: settings,
-                    lastSaved: new Date().toISOString()
+                    lastSaved: now
                 };
                 
                 const fileHandle = await fileSystemHandle.getFileHandle(DATA_FILE_NAME, { create: true });
@@ -114,10 +120,89 @@
                 await writable.write(JSON.stringify(data, null, 2));
                 await writable.close();
                 
+                localStorage.setItem('lastSaved', now);
+                updateLastSavedDisplay();
+                
             } catch (error) {
                 console.error('Error saving to file:', error);
             }
         }
+
+        // ============================================================================
+        // AUTO-SAVE FUNCTIONS
+        // Automatically save to filesystem at configured intervals
+        // ============================================================================
+
+        function startAutoSave() {
+            if (autoSaveTimer) {
+                clearInterval(autoSaveTimer);
+                autoSaveTimer = null;
+            }
+
+            const intervalMinutes = settings.autoSaveInterval || 0;
+            if (intervalMinutes === 0) return;
+
+            const storagePermission = localStorage.getItem('storagePermission');
+            if (storagePermission !== 'folder') return;
+
+            const intervalMs = intervalMinutes * 60 * 1000;
+
+            autoSaveTimer = setInterval(() => {
+                const storagePermission = localStorage.getItem('storagePermission');
+                if (storagePermission === 'folder') {
+                    saveToFile();
+                    showAutoSaveNotification();
+                }
+            }, intervalMs);
+        }
+
+        function showAutoSaveNotification() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            const existing = document.querySelector('.auto-save-notification');
+            if (existing) existing.remove();
+
+            const notification = document.createElement('div');
+            notification.className = 'auto-save-notification';
+            notification.textContent = `✓ Auto-saved at ${timeStr}`;
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.remove();
+                }
+            }, 3000);
+        }
+
+        function updateLastSavedDisplay() {
+            const lastSavedEl = document.getElementById('statsLastSaved');
+            if (!lastSavedEl) return;
+
+            const lastSaved = localStorage.getItem('lastSaved');
+            if (!lastSaved) {
+                lastSavedEl.textContent = 'Never';
+                return;
+            }
+
+            const savedDate = new Date(lastSaved);
+            const now = new Date();
+            const diffMs = now - savedDate;
+            const diffMins = Math.floor(diffMs / 60000);
+
+            if (diffMins < 1) {
+                lastSavedEl.textContent = 'Just now';
+            } else if (diffMins < 60) {
+                lastSavedEl.textContent = `${diffMins} minute${diffMins !== 1 ? 's' : ''} ago`;
+            } else if (diffMins < 1440) {
+                const hours = Math.floor(diffMins / 60);
+                lastSavedEl.textContent = `${hours} hour${hours !== 1 ? 's' : ''} ago`;
+            } else {
+                lastSavedEl.textContent = savedDate.toLocaleDateString();
+            }
+        }
+
+        setInterval(updateLastSavedDisplay, 60000);
 
         async function loadFromFile() {
             const storagePermission = localStorage.getItem('storagePermission');
@@ -148,6 +233,9 @@
                     if (data.settings) {
                         settings = { ...settings, ...data.settings };
                         localStorage.setItem('pedigreeSettings', JSON.stringify(settings));
+                    }
+                    if (data.lastSaved) {
+                        localStorage.setItem('lastSaved', data.lastSaved);
                     }
                     return true;
                 }
@@ -236,13 +324,22 @@
             const storagePermission = localStorage.getItem('storagePermission');
             const folderName = localStorage.getItem('storageFolderName');
             const statusEl = document.getElementById('storageLocationStatus');
+            const reconnectRow = document.getElementById('reconnectFolderRow');
             
             if (storagePermission === 'folder' && folderName) {
-                statusEl.textContent = 'Folder: ' + folderName;
+                if (fileSystemHandle) {
+                    statusEl.textContent = 'Folder: ' + folderName;
+                    if (reconnectRow) reconnectRow.style.display = 'none';
+                } else {
+                    statusEl.textContent = 'Folder: ' + folderName + ' (Click to reconnect)';
+                    if (reconnectRow) reconnectRow.style.display = 'flex';
+                }
             } else if (storagePermission === 'browser') {
                 statusEl.textContent = 'Browser Storage (Temporary)';
+                if (reconnectRow) reconnectRow.style.display = 'none';
             } else {
                 statusEl.textContent = 'No folder selected';
+                if (reconnectRow) reconnectRow.style.display = 'none';
             }
         }
 
@@ -253,8 +350,10 @@
             settings.defaultBreeder = document.getElementById('defaultBreeder').value;
             settings.defaultBreed = document.getElementById('defaultBreed').value;
             settings.logoUrl = document.getElementById('logoUrl').value;
+            settings.autoSaveInterval = parseInt(document.getElementById('autoSaveInterval').value);
             saveSettings();
             applyFiltersAndSort();
+            startAutoSave();
             showToast('Settings saved!', 'success');
         }
 
@@ -291,6 +390,7 @@
             document.getElementById('defaultBreeder').value = settings.defaultBreeder || '';
             document.getElementById('defaultBreed').value = settings.defaultBreed || '';
             document.getElementById('logoUrl').value = settings.logoUrl || '';
+            document.getElementById('autoSaveInterval').value = settings.autoSaveInterval || 5;
             
             const preview = document.getElementById('logoPreview');
             if (settings.logoData) {
@@ -695,6 +795,7 @@
             loadSettings();
             updateStats();
             updateStorageStatus();
+            updateLastSavedDisplay();
             document.getElementById('settingsModal').classList.add('active');
         }
 
@@ -1832,7 +1933,8 @@
             settings = {
                 itemsPerPage: 24,
                 defaultSort: 'tagDesc',
-                defaultFilter: 'all'
+                defaultFilter: 'all',
+                autoSaveInterval: 5
             };
             loadSettings();
             saveSettings();
@@ -1856,17 +1958,47 @@
         // ============================================================================
         // INITIALIZATION FUNCTIONS
         // App startup, data loading, and filter/sort logic
+        async function reconnectToFolder() {
+            const folderName = localStorage.getItem('storageFolderName');
+            if (!folderName) return false;
+            
+            try {
+                const handle = await window.showDirectoryPicker();
+                fileSystemHandle = handle;
+                localStorage.setItem('storageFolderName', handle.name);
+                
+                await loadFromFile();
+                await saveToFile();
+                updateStorageStatus();
+                startAutoSave();
+                showToast('Reconnected to folder!', 'success');
+                return true;
+            } catch (error) {
+                if (error.name !== 'AbortError') {
+                    console.log('Reconnection failed:', error);
+                }
+                fileSystemHandle = null;
+                updateStorageStatus();
+                return false;
+            }
+        }
+        
         // ============================================================================
         
         async function initializeData() {
             await checkStorageSetup();
             updateStorageStatus();
+            showReconnectNotificationIfNeeded();
             
             const storagePermission = localStorage.getItem('storagePermission');
             if (storagePermission === 'folder') {
-                const loaded = await loadFromFile();
-                if (loaded) {
-                    console.log('Loaded data from file');
+                const folderName = localStorage.getItem('storageFolderName');
+                if (folderName) {
+                    // Just load from file - will use browser storage if folder handle is lost
+                    const loaded = await loadFromFile();
+                    if (loaded) {
+                        console.log('Loaded data from file');
+                    }
                 }
             }
             
@@ -1882,6 +2014,30 @@
                 }
             }
             applyFiltersAndSort();
+            startAutoSave();
+        }
+        
+        function showReconnectNotificationIfNeeded() {
+            const storagePermission = localStorage.getItem('storagePermission');
+            const folderName = localStorage.getItem('storageFolderName');
+            
+            if (storagePermission === 'folder' && folderName && !fileSystemHandle) {
+                const existing = document.querySelector('.reconnect-notification');
+                if (existing) return;
+                
+                const notification = document.createElement('div');
+                notification.className = 'reconnect-notification';
+                notification.innerHTML = `
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 15px;">
+                        <div>
+                            <div style="font-weight: bold;">⚠️ Storage folder disconnected</div>
+                            <div style="font-size: 0.85rem; opacity: 0.9;">Click to reconnect your saved folder</div>
+                        </div>
+                        <button class="btn btn-primary" onclick="this.parentElement.parentElement.remove(); reconnectToFolder();">Reconnect</button>
+                    </div>
+                `;
+                document.body.appendChild(notification);
+            }
         }
 
         function applyFiltersAndSort() {
@@ -2742,6 +2898,7 @@
         loadSettings();
         initializeData().then(() => {
             renderAnimalList();
+            startAutoSave();
         });
 
         document.getElementById('searchInput').value = '';
