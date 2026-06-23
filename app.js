@@ -1,10 +1,12 @@
-// ============================================================================
+        // ============================================================================
         // GLOBAL STATE & CONFIGURATION
         // Main data store and UI state variables
         // ============================================================================
-        
-        // Main data array - stores all animal records from localStorage
-        let animals = JSON.parse(localStorage.getItem('sheepPedigree')) || [];
+
+        const API_BASE = window.location.origin;
+
+        // Main data array - stores all animal records from server
+        let animals = [];
         
         // Current view mode: 'list' or 'detail'
         let currentView = 'list';
@@ -16,7 +18,7 @@
         let currentPage = 1;
         
         // User preferences and display settings
-        let settings = JSON.parse(localStorage.getItem('pedigreeSettings')) || {
+        let settings = {
             itemsPerPage: 24,
             defaultSort: 'tagDesc',
             defaultFilter: 'all',
@@ -30,10 +32,6 @@
         // Auto-save interval timer
         let autoSaveTimer = null;
         
-        // File System Access API variables
-        let fileSystemHandle = null;
-        const DATA_FILE_NAME = 'sheep-data.json';
-        
         // Google Sheets CSV export URL for data import
         const GOOGLE_SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/11DIZEbJ9bTTW5y9HF_cXX8JOtCY8NWAsvQN4Oi_ggig/export?format=csv&gid=758460766';
 
@@ -42,95 +40,63 @@
 
         // ============================================================================
         // STORAGE FUNCTIONS
-        // Persist data to localStorage
+        // Persist data to server-side SQLite database
         // ============================================================================
-        
+
         async function saveToStorage() {
-            localStorage.setItem('sheepPedigree', JSON.stringify(animals));
-            await saveToFile();
+            try {
+                const res = await fetch(`${API_BASE}/api/animals`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(animals)
+                });
+                if (!res.ok) throw new Error('Failed to save animals');
+            } catch (err) {
+                console.error('Error saving animals:', err);
+                showToast('Failed to save to server', 'error');
+            }
         }
 
         async function saveSettings() {
-            localStorage.setItem('pedigreeSettings', JSON.stringify(settings));
-            await saveToFile();
-        }
-
-        async function checkStorageSetup() {
-            const storagePermission = localStorage.getItem('storagePermission');
-            if (!storagePermission) {
-                document.getElementById('storageSetupModal').classList.add('active');
-                return false;
-            }
-            return true;
-        }
-
-        async function selectStorageFolder() {
             try {
-                const handle = await window.showDirectoryPicker();
-                fileSystemHandle = handle;
-                localStorage.setItem('storagePermission', 'folder');
-                localStorage.setItem('storageFolderName', handle.name);
-                
-                document.getElementById('storageSetupModal').classList.remove('active');
-                document.getElementById('storageLocationStatus').textContent = 'Folder: ' + handle.name;
-                document.getElementById('storageLocationStatus').style.display = 'block';
-                
-                await loadFromFile();
-                await saveToFile();
-                
-                showToast('Folder selected! Data will be saved here.', 'success');
-            } catch (error) {
-                if (error.name !== 'AbortError') {
-                    console.error('Error selecting folder:', error);
-                    showToast('Error selecting folder. Please try again.', 'error');
-                }
+                const res = await fetch(`${API_BASE}/api/settings`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(settings)
+                });
+                if (!res.ok) throw new Error('Failed to save settings');
+            } catch (err) {
+                console.error('Error saving settings:', err);
+                showToast('Failed to save settings to server', 'error');
             }
         }
 
-        function useBrowserStorage() {
-            localStorage.setItem('storagePermission', 'browser');
-            document.getElementById('storageSetupModal').classList.remove('active');
-            showToast('Using browser storage. Your data will be cleared if you clear cache.', 'info');
+        async function loadAnimalsFromServer() {
+            try {
+                const res = await fetch(`${API_BASE}/api/animals`);
+                if (res.ok) {
+                    animals = await res.json();
+                }
+            } catch (err) {
+                console.error('Error loading animals:', err);
+            }
         }
 
-        async function saveToFile() {
-            const storagePermission = localStorage.getItem('storagePermission');
-            if (storagePermission !== 'folder' || !fileSystemHandle) return;
-            
+        async function loadSettingsFromServer() {
             try {
-                const permission = await fileSystemHandle.queryPermission({ mode: 'readwrite' });
-                if (permission !== 'granted') {
-                    const newPermission = await fileSystemHandle.requestPermission({ mode: 'readwrite' });
-                    if (newPermission !== 'granted') {
-                        console.log('Permission denied');
-                        return;
-                    }
+                const res = await fetch(`${API_BASE}/api/settings`);
+                if (res.ok) {
+                    const serverSettings = await res.json();
+                    settings = { ...settings, ...serverSettings };
                 }
-                
-                const now = new Date().toISOString();
-                
-                const data = {
-                    animals: animals,
-                    settings: settings,
-                    lastSaved: now
-                };
-                
-                const fileHandle = await fileSystemHandle.getFileHandle(DATA_FILE_NAME, { create: true });
-                const writable = await fileHandle.createWritable();
-                await writable.write(JSON.stringify(data, null, 2));
-                await writable.close();
-                
-                localStorage.setItem('lastSaved', now);
-                updateLastSavedDisplay();
-                
-            } catch (error) {
-                console.error('Error saving to file:', error);
+            } catch (err) {
+                console.error('Error loading settings:', err);
             }
         }
 
         // ============================================================================
         // AUTO-SAVE FUNCTIONS
-        // Automatically save to filesystem at configured intervals
+        // Automatically save to server at configured intervals
         // ============================================================================
 
         function startAutoSave() {
@@ -142,17 +108,11 @@
             const intervalMinutes = settings.autoSaveInterval || 0;
             if (intervalMinutes === 0) return;
 
-            const storagePermission = localStorage.getItem('storagePermission');
-            if (storagePermission !== 'folder') return;
-
             const intervalMs = intervalMinutes * 60 * 1000;
 
             autoSaveTimer = setInterval(() => {
-                const storagePermission = localStorage.getItem('storagePermission');
-                if (storagePermission === 'folder') {
-                    saveToFile();
-                    showAutoSaveNotification();
-                }
+                saveToStorage();
+                showAutoSaveNotification();
             }, intervalMs);
         }
 
@@ -178,117 +138,31 @@
         function updateLastSavedDisplay() {
             const lastSavedEl = document.getElementById('statsLastSaved');
             if (!lastSavedEl) return;
-
-            const lastSaved = localStorage.getItem('lastSaved');
-            if (!lastSaved) {
-                lastSavedEl.textContent = 'Never';
-                return;
-            }
-
-            const savedDate = new Date(lastSaved);
-            const now = new Date();
-            const diffMs = now - savedDate;
-            const diffMins = Math.floor(diffMs / 60000);
-
-            if (diffMins < 1) {
-                lastSavedEl.textContent = 'Just now';
-            } else if (diffMins < 60) {
-                lastSavedEl.textContent = `${diffMins} minute${diffMins !== 1 ? 's' : ''} ago`;
-            } else if (diffMins < 1440) {
-                const hours = Math.floor(diffMins / 60);
-                lastSavedEl.textContent = `${hours} hour${hours !== 1 ? 's' : ''} ago`;
-            } else {
-                lastSavedEl.textContent = savedDate.toLocaleDateString();
-            }
+            lastSavedEl.textContent = 'Saved to server';
         }
 
         setInterval(updateLastSavedDisplay, 60000);
 
-        async function loadFromFile() {
-            const storagePermission = localStorage.getItem('storagePermission');
-            if (storagePermission !== 'folder') return false;
-            
+        async function exportBackup() {
             try {
-                const handle = await window.showDirectoryPicker();
-                fileSystemHandle = handle;
+                const res = await fetch(`${API_BASE}/api/export`);
+                const data = await res.json();
                 
-                const permission = await handle.queryPermission({ mode: 'readwrite' });
-                if (permission !== 'granted') {
-                    const newPermission = await handle.requestPermission({ mode: 'readwrite' });
-                    if (newPermission !== 'granted') {
-                        return false;
-                    }
-                }
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'sheep-pedigree-backup-' + new Date().toISOString().split('T')[0] + '.json';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
                 
-                const fileHandle = await handle.getFileHandle(DATA_FILE_NAME);
-                const file = await fileHandle.getFile();
-                const contents = await file.text();
-                
-                if (contents) {
-                    const data = JSON.parse(contents);
-                    if (data.animals) {
-                        animals = data.animals;
-                        localStorage.setItem('sheepPedigree', JSON.stringify(animals));
-                    }
-                    if (data.settings) {
-                        settings = { ...settings, ...data.settings };
-                        localStorage.setItem('pedigreeSettings', JSON.stringify(settings));
-                    }
-                    if (data.lastSaved) {
-                        localStorage.setItem('lastSaved', data.lastSaved);
-                    }
-                    return true;
-                }
-            } catch (error) {
-                if (error.name !== 'AbortError') {
-                    console.error('Error loading from file:', error);
-                }
-                return false;
+                showToast('Backup exported successfully!', 'success');
+            } catch (err) {
+                console.error('Error exporting backup:', err);
+                showToast('Error exporting backup', 'error');
             }
-            return false;
-        }
-
-        async function loadFromExistingFolder() {
-            try {
-                const handle = await window.showDirectoryPicker();
-                fileSystemHandle = handle;
-                localStorage.setItem('storagePermission', 'folder');
-                localStorage.setItem('storageFolderName', handle.name);
-                
-                const loaded = await loadFromFile();
-                if (loaded) {
-                    document.getElementById('storageLocationStatus').textContent = 'Folder: ' + handle.name;
-                    showToast('Data loaded from folder!', 'success');
-                } else {
-                    showToast('No data file found in selected folder', 'info');
-                }
-            } catch (error) {
-                if (error.name !== 'AbortError') {
-                    console.error('Error loading from folder:', error);
-                    showToast('Error accessing folder', 'error');
-                }
-            }
-        }
-
-        function exportBackup() {
-            const data = {
-                animals: animals,
-                settings: settings,
-                lastSaved: new Date().toISOString(),
-                version: '1.0'
-            };
-            
-            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'sheep-pedigree-backup-' + new Date().toISOString().split('T')[0] + '.json';
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            
-            showToast('Backup exported successfully!', 'success');
         }
 
         async function importBackup(event) {
@@ -299,16 +173,15 @@
                 const text = await file.text();
                 const data = JSON.parse(text);
                 
-                if (data.animals) {
-                    animals = data.animals;
-                    localStorage.setItem('sheepPedigree', JSON.stringify(animals));
-                }
-                if (data.settings) {
-                    settings = { ...settings, ...data.settings };
-                    localStorage.setItem('pedigreeSettings', JSON.stringify(settings));
-                }
+                const res = await fetch(`${API_BASE}/api/import`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                if (!res.ok) throw new Error('Import failed');
                 
-                await saveToFile();
+                if (data.animals) animals = data.animals;
+                if (data.settings) settings = { ...settings, ...data.settings };
                 
                 applyFiltersAndSort();
                 showToast('Backup imported successfully!', 'success');
@@ -321,26 +194,8 @@
         }
 
         function updateStorageStatus() {
-            const storagePermission = localStorage.getItem('storagePermission');
-            const folderName = localStorage.getItem('storageFolderName');
             const statusEl = document.getElementById('storageLocationStatus');
-            const reconnectRow = document.getElementById('reconnectFolderRow');
-            
-            if (storagePermission === 'folder' && folderName) {
-                if (fileSystemHandle) {
-                    statusEl.textContent = 'Folder: ' + folderName;
-                    if (reconnectRow) reconnectRow.style.display = 'none';
-                } else {
-                    statusEl.textContent = 'Folder: ' + folderName + ' (Click to reconnect)';
-                    if (reconnectRow) reconnectRow.style.display = 'flex';
-                }
-            } else if (storagePermission === 'browser') {
-                statusEl.textContent = 'Browser Storage (Temporary)';
-                if (reconnectRow) reconnectRow.style.display = 'none';
-            } else {
-                statusEl.textContent = 'No folder selected';
-                if (reconnectRow) reconnectRow.style.display = 'none';
-            }
+            if (statusEl) statusEl.textContent = 'Server Database (SQLite)';
         }
 
         function updateSettings() {
@@ -445,7 +300,7 @@
                         name: row['Name'] || '',
                         breeder: row['Breeder'] || '',
                         sex: sex,
-                        breed: row['Breed'] || (JSON.parse(localStorage.getItem('pedigreeSettings')) || {}).defaultBreed || '',
+                        breed: row['Breed'] || settings.defaultBreed || '',
                         dob: dob,
                         multiple: row['Multiple'] || 'Single',
                         sire: sire,
@@ -582,7 +437,7 @@
             }
         }
 
-        function importWeightsWithMapping() {
+        async function importWeightsWithMapping() {
             const mappingInputs = document.querySelectorAll('#weightMappingInputs input');
             const refToTagMap = {};
             
@@ -634,9 +489,9 @@
                 importedCount++;
             }
             
-            saveToStorage();
+            await saveToStorage();
             closeWeightMappingModal();
-            
+
             if (importedCount > 0) {
                 showToast(`Imported ${importedCount} weight records! (${skippedCount} skipped)`, 'success');
             } else {
@@ -646,7 +501,7 @@
             pendingWeightData = [];
         }
 
-        function processWeightCSV(csvText) {
+        async function processWeightCSV(csvText) {
             const lines = csvText.split('\n');
             const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
             
@@ -707,7 +562,7 @@
                 importedCount++;
             }
             
-            saveToStorage();
+            await saveToStorage();
             
             if (importedCount > 0) {
                 showToast(`Imported ${importedCount} weight records! (${skippedCount} skipped)`, 'success');
@@ -758,8 +613,33 @@
         function toggleSidebar() {
             const sidebar = document.getElementById('sidebar');
             const mainContent = document.getElementById('mainContent');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            const isOpen = sidebar.classList.contains('mobile-open');
             sidebar.classList.toggle('mobile-open');
             mainContent.classList.toggle('expanded');
+            if (backdrop) {
+                backdrop.classList.toggle('show');
+            }
+            if (!isOpen) {
+                sidebar.focus();
+            }
+        }
+
+        function closeSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const mainContent = document.getElementById('mainContent');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            sidebar.classList.remove('mobile-open');
+            mainContent.classList.remove('expanded');
+            if (backdrop) backdrop.classList.remove('show');
+        }
+
+        function updateBottomNav(page) {
+            const bottomNavItems = document.querySelectorAll('.bottom-nav-item');
+            if (!bottomNavItems.length) return;
+            bottomNavItems.forEach(item => item.classList.remove('active'));
+            const target = document.querySelector(`.bottom-nav-item[data-page="${page}"]`);
+            if (target) target.classList.add('active');
         }
 
         function navigateTo(page) {
@@ -770,24 +650,29 @@
             if (page === 'home') {
                 showListView();
                 navItems[0].classList.add('active');
-                sidebar.classList.remove('mobile-open');
+                closeSidebar();
+                updateBottomNav('home');
             } else if (page === 'search') {
                 showListView();
                 navItems[2].classList.add('active');
                 document.getElementById('searchInput').focus();
-                sidebar.classList.remove('mobile-open');
+                closeSidebar();
+                updateBottomNav('search');
             } else if (page === 'weight') {
                 openWeightTrackingModal();
                 navItems[4].classList.add('active');
-                sidebar.classList.remove('mobile-open');
+                closeSidebar();
+                updateBottomNav('weight');
             } else if (page === 'breeding') {
                 openBreedingCompareModal();
                 navItems[5].classList.add('active');
-                sidebar.classList.remove('mobile-open');
+                closeSidebar();
+                updateBottomNav('breeding');
             } else if (page === 'settings') {
                 openSettingsModal();
                 navItems[6].classList.add('active');
-                sidebar.classList.remove('mobile-open');
+                closeSidebar();
+                updateBottomNav('settings');
             }
         }
 
@@ -1132,31 +1017,31 @@
             `).join('');
         }
 
-        function addWeightRecord() {
+        async function addWeightRecord() {
             const tagInput = document.getElementById('weightTagInput').value.trim();
             const date = document.getElementById('weightDate').value;
             const weight = parseFloat(document.getElementById('weightValue').value);
             const comment = document.getElementById('weightComment').value.trim();
-
+            
             if (!tagInput || !date || isNaN(weight)) {
                 showToast('Please fill all fields correctly', 'error');
                 return;
             }
-
+            
             const animal = animals.find(a => a.tagNo === tagInput);
             if (!animal) {
                 showToast('Animal with this tag number not found', 'error');
                 return;
             }
-
+            
             if (!animal.weights) {
                 animal.weights = [];
             }
-
+            
             animal.weights.push({ date, weight, comment: comment || '' });
             animal.weights.sort((a, b) => new Date(a.date) - new Date(b.date));
-
-            saveToStorage();
+            
+            await saveToStorage();
             showToast('Weight record added!', 'success');
             
             document.getElementById('weightTagInput').value = '';
@@ -1342,11 +1227,11 @@
             `;
         }
 
-        function deleteWeightRecord(animalId, date) {
+        async function deleteWeightRecord(animalId, date) {
             const animal = animals.find(a => a.id === animalId);
             if (animal && animal.weights) {
                 animal.weights = animal.weights.filter(w => w.date !== date);
-                saveToStorage();
+                await saveToStorage();
                 updateWeightChart();
                 displayWeightRecords();
                 loadAnimalCheckboxes();
@@ -1358,8 +1243,8 @@
             document.getElementById('statsTotal').textContent = animals.length;
             document.getElementById('statsMales').textContent = animals.filter(a => a.sex === 'Male').length;
             document.getElementById('statsFemales').textContent = animals.filter(a => a.sex === 'Female').length;
-            const lastImport = localStorage.getItem('lastImportTime');
-            document.getElementById('statsLastImport').textContent = lastImport ? new Date(lastImport).toLocaleString() : 'Never';
+            const lastImportEl = document.getElementById('statsLastImport');
+            if (lastImportEl) lastImportEl.textContent = 'N/A';
         }
 
         function reimportData() {
@@ -1453,9 +1338,8 @@
             const imported = JSON.parse(content);
             if (Array.isArray(imported)) {
                 animals = imported;
-                localStorage.setItem('lastImportTime', new Date().toISOString());
                 await buildFullPedigree();
-                saveToStorage();
+                await saveToStorage();
                 applyFiltersAndSort();
                 updateStats();
                 showToast(`Successfully imported ${animals.length} animals from JSON!`, 'success');
@@ -1529,7 +1413,7 @@
                     name: columnMap.name !== undefined ? values[columnMap.name]?.trim() || '' : '',
                     breeder: columnMap.breeder !== undefined ? values[columnMap.breeder]?.trim() || '' : '',
                     sex: sex,
-                    breed: (JSON.parse(localStorage.getItem('pedigreeSettings')) || {}).defaultBreed || '',
+                    breed: settings.defaultBreed || '',
                     dob: dob,
                     multiple: multiple,
                     sire: sire?.trim() || '',
@@ -1548,11 +1432,10 @@
             }
             
             animals = importedAnimals;
-            saveToStorage();
+            await saveToStorage();
             showProgressModal('Building 6-Generation Pedigrees...', animals.length, async (updateProgress) => {
                 await buildFullPedigree(updateProgress);
-                localStorage.setItem('lastImportTime', new Date().toISOString());
-                saveToStorage();
+                await saveToStorage();
                 applyFiltersAndSort();
                 updateStats();
             });
@@ -1792,7 +1675,9 @@
                         processed++;
                     }
                     
-                    updateProgress(processed, animals.length);
+                    if (typeof updateProgress === 'function') {
+                        updateProgress(processed, animals.length);
+                    }
                     
                     if (endIdx < animals.length) {
                         setTimeout(() => processBatch(endIdx), 0);
@@ -1810,17 +1695,21 @@
         // Clear all data, reset to defaults, and notification toasts
         // ============================================================================
         
-        function clearAllData() {
+        async function clearAllData() {
             if (!confirm('Are you sure you want to delete ALL animals? This cannot be undone!')) return;
             if (!confirm(' REALLY - All data will be permanently deleted!')) return;
             
-            animals = [];
-            filteredAnimals = [];
-            localStorage.removeItem('sheepPedigree');
-            localStorage.removeItem('lastImportTime');
-            renderAnimalList();
-            closeSettingsModal();
-            showToast('All data has been cleared', 'success');
+            try {
+                await fetch(`${API_BASE}/api/animals`, { method: 'DELETE' });
+                animals = [];
+                filteredAnimals = [];
+                renderAnimalList();
+                closeSettingsModal();
+                showToast('All data has been cleared', 'success');
+            } catch (err) {
+                console.error('Error clearing data:', err);
+                showToast('Failed to clear data', 'error');
+            }
         }
 
         function rebuildPedigrees() {
@@ -1830,7 +1719,7 @@
             
             showProgressModal('Rebuilding Pedigrees...', animals.length, async (updateProgress) => {
                 await buildFullPedigree(updateProgress);
-                saveToStorage();
+                await saveToStorage();
                 applyFiltersAndSort();
                 updateStats();
                 showToast('All pedigrees have been rebuilt!', 'success');
@@ -1923,24 +1812,29 @@
             document.getElementById('analysisModal').classList.remove('active');
         }
 
-        function resetToDefaults() {
+        async function resetToDefaults() {
             if (!confirm('This will delete ALL data and reset ALL settings. Continue?')) return;
             if (!confirm(' FINAL WARNING: Everything will be lost!')) return;
             
-            localStorage.clear();
-            animals = [];
-            filteredAnimals = [];
-            settings = {
-                itemsPerPage: 24,
-                defaultSort: 'tagDesc',
-                defaultFilter: 'all',
-                autoSaveInterval: 5
-            };
-            loadSettings();
-            saveSettings();
-            renderAnimalList();
-            closeSettingsModal();
-            showToast('App reset to defaults', 'success');
+            try {
+                await fetch(`${API_BASE}/api/animals`, { method: 'DELETE' });
+                animals = [];
+                filteredAnimals = [];
+                settings = {
+                    itemsPerPage: 24,
+                    defaultSort: 'tagDesc',
+                    defaultFilter: 'all',
+                    autoSaveInterval: 5
+                };
+                await saveSettings();
+                loadSettings();
+                renderAnimalList();
+                closeSettingsModal();
+                showToast('App reset to defaults', 'success');
+            } catch (err) {
+                console.error('Error resetting:', err);
+                showToast('Failed to reset', 'error');
+            }
         }
 
         function showToast(message, type = 'info') {
@@ -1958,86 +1852,23 @@
         // ============================================================================
         // INITIALIZATION FUNCTIONS
         // App startup, data loading, and filter/sort logic
-        async function reconnectToFolder() {
-            const folderName = localStorage.getItem('storageFolderName');
-            if (!folderName) return false;
-            
-            try {
-                const handle = await window.showDirectoryPicker();
-                fileSystemHandle = handle;
-                localStorage.setItem('storageFolderName', handle.name);
-                
-                await loadFromFile();
-                await saveToFile();
-                updateStorageStatus();
-                startAutoSave();
-                showToast('Reconnected to folder!', 'success');
-                return true;
-            } catch (error) {
-                if (error.name !== 'AbortError') {
-                    console.log('Reconnection failed:', error);
-                }
-                fileSystemHandle = null;
-                updateStorageStatus();
-                return false;
-            }
-        }
-        
-        // ============================================================================
         
         async function initializeData() {
-            await checkStorageSetup();
             updateStorageStatus();
-            showReconnectNotificationIfNeeded();
             
-            const storagePermission = localStorage.getItem('storagePermission');
-            if (storagePermission === 'folder') {
-                const folderName = localStorage.getItem('storageFolderName');
-                if (folderName) {
-                    // Just load from file - will use browser storage if folder handle is lost
-                    const loaded = await loadFromFile();
-                    if (loaded) {
-                        console.log('Loaded data from file');
-                    }
-                }
-            }
+            await loadAnimalsFromServer();
+            await loadSettingsFromServer();
             
             if (animals.length === 0) {
                 const imported = await importFromGoogleSheets();
                 if (imported.length > 0) {
                     animals = imported;
-                    localStorage.setItem('lastImportTime', new Date().toISOString());
                     await buildFullPedigree();
-                    saveToStorage();
-                    await saveToFile();
-                    console.log(`Imported ${animals.length} animals from Google Sheets`);
+                    await saveToStorage();
                 }
             }
             applyFiltersAndSort();
             startAutoSave();
-        }
-        
-        function showReconnectNotificationIfNeeded() {
-            const storagePermission = localStorage.getItem('storagePermission');
-            const folderName = localStorage.getItem('storageFolderName');
-            
-            if (storagePermission === 'folder' && folderName && !fileSystemHandle) {
-                const existing = document.querySelector('.reconnect-notification');
-                if (existing) return;
-                
-                const notification = document.createElement('div');
-                notification.className = 'reconnect-notification';
-                notification.innerHTML = `
-                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 15px;">
-                        <div>
-                            <div style="font-weight: bold;">⚠️ Storage folder disconnected</div>
-                            <div style="font-size: 0.85rem; opacity: 0.9;">Click to reconnect your saved folder</div>
-                        </div>
-                        <button class="btn btn-primary" onclick="this.parentElement.parentElement.remove(); reconnectToFolder();">Reconnect</button>
-                    </div>
-                `;
-                document.body.appendChild(notification);
-            }
         }
 
         function applyFiltersAndSort() {
@@ -2339,7 +2170,7 @@
                 animals.push(animalData);
             }
             
-            saveToStorage();
+            await saveToStorage();
             
             showToast('Sheep details saved successfully!', 'success');
             closeModal();
@@ -2350,11 +2181,11 @@
             }
         }
 
-        function deleteAnimal() {
+        async function deleteAnimal() {
             const id = document.getElementById('editId').value;
             if (confirm('Are you sure you want to delete this animal?')) {
                 animals = animals.filter(a => a.id !== id);
-                saveToStorage();
+                await saveToStorage();
                 closeModal();
                 showListView();
                 renderAnimalList();
@@ -2890,13 +2721,28 @@
             if (e.target === this) closeSettingsModal();
         });
 
+        document.addEventListener('click', function(e) {
+            const backdrop = document.getElementById('sidebarBackdrop');
+            if (backdrop && backdrop.classList.contains('show') && e.target === backdrop) {
+                closeSidebar();
+            }
+        });
+
+        let treeLinesResizeTimer = null;
+        window.addEventListener('resize', function() {
+            clearTimeout(treeLinesResizeTimer);
+            treeLinesResizeTimer = setTimeout(function() {
+                drawTreeLines();
+            }, 250);
+        });
+
         // ============================================================================
         // APP STARTUP
         // Initialize settings, load data, and render initial view
         // ============================================================================
         
-        loadSettings();
         initializeData().then(() => {
+            loadSettings();
             renderAnimalList();
             startAutoSave();
         });

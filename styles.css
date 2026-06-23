@@ -1328,6 +1328,11 @@ h1 span {
     .form-grid {
         grid-template-columns: 1fr;
     }
+
+    .form-group[style*="grid-column: span 2"],
+    .form-group[style*="span 2"] {
+        grid-column: span 1 !important;
+    }
 }
 
 .sidebar {
@@ -1408,6 +1413,24 @@ h1 span {
     color: #666;
 }
 
+.sidebar-backdrop {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 99;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.sidebar-backdrop.show {
+    display: block;
+    opacity: 1;
+}
+
 .sidebar-toggle {
     display: none;
     position: fixed;
@@ -1421,6 +1444,66 @@ h1 span {
     color: #1a1a2e;
     cursor: pointer;
     font-size: 1.2rem;
+}
+
+/* ============================================================================
+ * BOTTOM NAVIGATION
+ * Mobile bottom nav bar with 5 icons — hidden on desktop
+ * ============================================================================ */
+.bottom-nav {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 60px;
+    background: rgba(20, 20, 40, 0.98);
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    z-index: 300;
+    justify-content: space-around;
+    align-items: center;
+    padding: 0 env(safe-area-inset-bottom);
+    backdrop-filter: blur(10px);
+}
+
+.bottom-nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 6px 12px;
+    min-width: 44px;
+    min-height: 44px;
+    color: #666;
+    text-decoration: none;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: color 0.2s ease;
+    border: none;
+    background: none;
+    -webkit-tap-highlight-color: rgba(78, 205, 196, 0.2);
+}
+
+.bottom-nav-item:hover,
+.bottom-nav-item.active {
+    color: #4ecdc4;
+}
+
+.bottom-nav-item:active {
+    background: rgba(78, 205, 196, 0.1);
+}
+
+.bottom-nav-icon {
+    font-size: 1.2rem;
+    line-height: 1;
+}
+
+.bottom-nav-label {
+    font-size: 0.6rem;
+    line-height: 1;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
 }
 
 .main-content {
@@ -1664,13 +1747,29 @@ h1 span {
     }
 }
 
+/* ============================================================================
+ * MOBILE RESPONSIVE — TABLETS & BELOW (max-width: 768px)
+ * ============================================================================ */
 @media (max-width: 768px) {
+    /* ---------- Sidebar ---------- */
     .sidebar {
         transform: translateX(-260px);
+        z-index: 150;
     }
 
     .sidebar.mobile-open {
         transform: translateX(0);
+    }
+
+    .sidebar-backdrop {
+        display: block;
+        pointer-events: none;
+        opacity: 0;
+    }
+
+    .sidebar-backdrop.show {
+        pointer-events: auto;
+        opacity: 1;
     }
 
     .sidebar-toggle {
@@ -1679,14 +1778,536 @@ h1 span {
 
     .main-content {
         margin-left: 0;
+        padding-bottom: 70px;
     }
 
+    /* ---------- Bottom Nav ---------- */
+    .bottom-nav {
+        display: flex;
+    }
+
+    /* ---------- Container ---------- */
+    .container {
+        padding: 10px;
+    }
+
+    /* ---------- Header ---------- */
+    header {
+        padding: 15px;
+        margin-bottom: 15px;
+    }
+
+    h1 {
+        font-size: 1.3rem;
+    }
+
+    header div[style*="display: flex"] {
+        width: 100%;
+        justify-content: center;
+    }
+
+    header .btn {
+        flex: 1;
+        text-align: center;
+        padding: 12px 10px;
+        font-size: 0.9rem;
+    }
+
+    /* ---------- Stats Bar ---------- */
+    .stats-bar {
+        gap: 10px;
+        padding: 10px 12px;
+        justify-content: center;
+    }
+
+    .stat-item {
+        flex: 1;
+        min-width: 70px;
+    }
+
+    .stat-item .value {
+        font-size: 1.2rem;
+    }
+
+    /* ---------- Search Bar ---------- */
     .search-bar {
         flex-direction: column;
         align-items: stretch;
+        gap: 10px;
+        padding: 10px 15px;
     }
 
     .search-bar input {
         min-width: 100%;
+        font-size: 16px;
+    }
+
+    .filter-select {
+        width: 100%;
+    }
+
+    /* ---------- Animal Cards ---------- */
+    .animal-list {
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 12px;
+    }
+
+    .animal-card {
+        padding: 14px;
+    }
+
+    .animal-card .tag-number {
+        font-size: 1.2rem;
+    }
+
+    .animal-card h3 {
+        font-size: 1rem;
+    }
+
+    /* ---------- Pagination ---------- */
+    .pagination {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .pagination button {
+        min-width: 44px;
+        min-height: 44px;
+        padding: 10px 14px;
+        font-size: 0.9rem;
+    }
+
+    /* ---------- Modal Overrides ---------- */
+    .modal {
+        padding: 10px;
+    }
+
+    .modal-content {
+        padding: 20px;
+        margin: 10px auto;
+        max-width: 100% !important;
+        width: 100% !important;
+    }
+
+    .modal-header h2 {
+        font-size: 1.1rem;
+    }
+
+    /* ---------- Add/Edit Animal Form ---------- */
+    .form-section h3 {
+        font-size: 1rem;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .form-group[style*="grid-column: span 2"] {
+        grid-column: 1 !important;
+    }
+
+    .action-buttons {
+        flex-direction: column;
+    }
+
+    .action-buttons .btn {
+        width: 100%;
+    }
+
+    /* ---------- Detail View ---------- */
+    .animal-detail-header {
+        padding: 16px;
+    }
+
+    .animal-detail-header h2 {
+        font-size: 1.4rem;
+    }
+
+    .detail-grid {
+        grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+        gap: 10px;
+    }
+
+    .detail-item .value {
+        font-size: 0.95rem;
+    }
+
+    /* ---------- Pedigree Tree ---------- */
+    .pedigree-tree {
+        height: 350px;
+        gap: 20px;
+    }
+
+    .pedigree-tree-container {
+        padding: 20px 10px;
+        justify-content: flex-start;
+    }
+
+    .animal-box {
+        width: 85px;
+        padding: 6px 8px;
+        min-height: 40px;
+    }
+
+    .animal-box .tag-number {
+        font-size: 0.75rem;
+    }
+
+    .animal-box .gen-label {
+        font-size: 0.55rem;
+    }
+
+    .animal-box .sex-icon {
+        font-size: 0.6rem;
+    }
+
+    .animal-box.great-gp {
+        font-size: 0.7rem;
+        padding: 4px 6px;
+        min-height: 35px;
+    }
+
+    .tree-column {
+        width: 95px;
+    }
+
+    /* ---------- Settings Modal ---------- */
+    .settings-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 10px 0;
+    }
+
+    .settings-row div[style*="display: flex"] {
+        width: 100%;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .settings-row div[style*="display: flex"] .btn,
+    .settings-row div[style*="display: flex"] .btn-settings {
+        flex: 1;
+        min-width: 120px;
+    }
+
+    .settings-actions {
+        width: 100%;
+    }
+
+    .settings-actions .btn-secondary,
+    .settings-actions .btn-danger,
+    .settings-actions .btn-settings {
+        flex: 1;
+        text-align: center;
+    }
+
+    /* ---------- Weight Tracking ---------- */
+    .weight-controls {
+        grid-template-columns: 1fr;
+    }
+
+    .weight-filters input {
+        min-width: 100%;
+    }
+
+    .weight-filters select {
+        width: 100%;
+    }
+
+    .weight-chart-container {
+        min-height: 250px;
+        padding: 10px;
+    }
+
+    .weight-animal-select,
+    .weight-actions {
+        padding: 12px;
+    }
+
+    .weight-table {
+        font-size: 0.8rem;
+    }
+
+    .weight-table th,
+    .weight-table td {
+        padding: 6px 8px;
+    }
+
+    .weight-records {
+        overflow-x: auto;
+    }
+
+    .weight-mapping-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .weight-mapping-row label {
+        min-width: auto;
+    }
+
+    /* ---------- Breeding Compare ---------- */
+    .breeding-select-section {
+        grid-template-columns: 1fr;
+    }
+
+    .breeding-trees-container {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .breeding-pedigree-table {
+        font-size: 0.75rem;
+    }
+
+    .breeding-pedigree-table th,
+    .breeding-pedigree-table td {
+        padding: 6px 4px;
+    }
+
+    .breeding-ancestor-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+    }
+
+    .breeding-ancestor-item .ancestor-tag {
+        font-size: 0.9rem;
+    }
+
+    .breeding-summary {
+        padding: 15px;
+    }
+
+    .breeding-select-box {
+        padding: 12px;
+    }
+
+    /* ---------- Analysis Modal ---------- */
+    #analysisResults > div:first-child > div:first-child {
+        font-size: 32px !important;
+    }
+
+    #analysisResults > div:first-child {
+        padding: 20px !important;
+    }
+
+    /* ---------- Progress Overlay ---------- */
+    .progress-box {
+        min-width: auto;
+        width: 90%;
+        padding: 25px;
+    }
+
+    /* ---------- Toasts ---------- */
+    .toast {
+        right: 10px;
+        bottom: 70px;
+        left: 10px;
+        max-width: none;
+    }
+
+    .auto-save-notification {
+        right: 10px;
+        bottom: 70px;
+    }
+
+    .reconnect-notification {
+        width: auto;
+        left: 10px;
+        right: 10px;
+        transform: none;
+        top: 10px;
+        max-width: none;
+    }
+
+    /* ---------- Pedigree Table (detail) ---------- */
+    .pedigree-section {
+        padding: 15px;
+    }
+
+    .pedigree-table {
+        font-size: 0.75rem;
+    }
+
+    .pedigree-table th,
+    .pedigree-table td {
+        padding: 5px 6px;
+    }
+
+    /* ---------- Generation Selector ---------- */
+    .gen-selector {
+        flex-wrap: wrap;
+    }
+
+    /* ---------- Pedigree Extended Grid ---------- */
+    .pedigree-grid {
+        grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+        gap: 6px;
+    }
+}
+
+/* ============================================================================
+ * MOBILE RESPONSIVE — SMALL PHONES (max-width: 480px)
+ * ============================================================================ */
+@media (max-width: 480px) {
+    /* ---------- Tighter spacing ---------- */
+    .container {
+        padding: 6px;
+    }
+
+    header {
+        padding: 10px;
+        margin-bottom: 10px;
+    }
+
+    h1 {
+        font-size: 1.1rem;
+    }
+
+    /* ---------- Animal Cards ---------- */
+    .animal-list {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .animal-card {
+        padding: 12px;
+    }
+
+    .animal-card .tag-number {
+        font-size: 1.1rem;
+    }
+
+    /* ---------- Pedigree Tree ---------- */
+    .pedigree-tree {
+        height: 280px;
+        gap: 15px;
+    }
+
+    .animal-box {
+        width: 75px;
+        padding: 4px 6px;
+        min-height: 35px;
+    }
+
+    .animal-box .tag-number {
+        font-size: 0.65rem;
+    }
+
+    .tree-column {
+        width: 80px;
+    }
+
+    .pedigree-tree-container {
+        padding: 15px 6px;
+    }
+
+    /* ---------- Stats Bar ---------- */
+    .stats-bar {
+        gap: 6px;
+        padding: 8px 10px;
+    }
+
+    .stat-item .value {
+        font-size: 1rem;
+    }
+
+    .stat-item .label {
+        font-size: 0.65rem;
+    }
+
+    /* ---------- Modal ---------- */
+    .modal-content {
+        padding: 15px;
+    }
+
+    .modal-header h2 {
+        font-size: 1rem;
+    }
+
+    /* ---------- Pagination ---------- */
+    .pagination button {
+        min-width: 38px;
+        min-height: 38px;
+        padding: 8px 10px;
+        font-size: 0.8rem;
+    }
+
+    /* ---------- Bottom Nav ---------- */
+    .bottom-nav {
+        height: 54px;
+    }
+
+    .bottom-nav-icon {
+        font-size: 1rem;
+    }
+
+    .bottom-nav-label {
+        font-size: 0.55rem;
+    }
+
+    .main-content {
+        padding-bottom: 64px;
+    }
+
+    /* ---------- Detail View ---------- */
+    .animal-detail-header h2 {
+        font-size: 1.2rem;
+    }
+
+    .detail-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    /* ---------- Weight ---------- */
+    .weight-chart-container {
+        min-height: 200px;
+    }
+
+    /* ---------- Selects ---------- */
+    .filter-select {
+        font-size: 0.85rem;
+        padding: 10px 10px;
+    }
+
+    .search-bar input {
+        font-size: 16px;
+    }
+
+    /* ---------- Settings ---------- */
+    .settings-section h3 {
+        font-size: 1rem;
+    }
+
+    /* ---------- Breeding ---------- */
+    .breeding-summary .coefficient {
+        font-size: 1.1rem;
+        padding: 10px;
+    }
+}
+
+/* ============================================================================
+ * TOUCH DEVICE OPTIMIZATIONS (hover: none)
+ * Remove sticky hover effects on touch devices
+ * ============================================================================ */
+@media (hover: none) {
+    .btn:hover {
+        transform: none !important;
+    }
+
+    .animal-card:hover {
+        transform: none !important;
+    }
+
+    .btn-primary:hover {
+        background: #4ecdc4;
+    }
+
+    .animal-card:hover {
+        background: rgba(255, 255, 255, 0.05);
+        border-color: rgba(255, 255, 255, 0.1);
     }
 }

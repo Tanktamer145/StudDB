@@ -13,9 +13,10 @@
      * SIDEBAR NAVIGATION
      * Collapsible sidebar with navigation links and animal count
      * ============================================================================ -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
     <button class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
     
-    <aside class="sidebar" id="sidebar">
+    <aside class="sidebar" id="sidebar" tabindex="-1">
         <div class="sidebar-header">
             <h2>🐑 Sheep Pedigree</h2>
         </div>
@@ -25,7 +26,7 @@
                 <span class="icon">🏠</span>
                 <span>Home / All Animals</span>
             </a>
-            <a class="nav-item" onclick="showAddModal()">
+            <a class="nav-item" onclick="showAddModal(); updateBottomNav('home'); closeSidebar();">
                 <span class="icon">➕</span>
                 <span>Add New Animal</span>
             </a>
@@ -261,30 +262,6 @@
     </div>
 
     <!-- ============================================================================
-     * STORAGE SETUP MODAL
-     * First-time setup for selecting data storage location
-     * ============================================================================ -->
-    <div id="storageSetupModal" class="modal">
-        <div class="modal-content" style="max-width: 500px;">
-            <div class="modal-header">
-                <h2>🐑 Welcome to Sheep Pedigree Manager!</h2>
-            </div>
-            <div class="settings-section">
-                <h3>📁 Choose Where to Store Your Data</h3>
-                <p style="color: #b0b0b0; margin-bottom: 15px; line-height: 1.6;">
-                    Select a folder on your computer to store your sheep and weight tracking data. 
-                    This allows you to keep your data safe and access it even if you clear your browser cache.
-                </p>
-                <div style="display: flex; flex-direction: column; gap: 10px;">
-                    <button class="btn btn-primary" onclick="selectStorageFolder()">📂 Choose Folder</button>
-                    <button class="btn btn-secondary" onclick="useBrowserStorage()">💾 Use Browser Storage (Temporary)</button>
-                </div>
-                <p id="storageSetupStatus" style="color: #4ecdc4; margin-top: 15px; display: none;"></p>
-            </div>
-        </div>
-    </div>
-
-    <!-- ============================================================================
      * SETTINGS MODAL
      * Configuration options for display and data management
      * ============================================================================ -->
@@ -296,16 +273,13 @@
             </div>
             
             <div class="settings-section">
-                <h3>📁 Data Storage</h3>
+                <h3>💾 Data Storage</h3>
                 <div class="settings-row">
                     <div class="settings-label">
                         Storage Location
-                        <small id="storageLocationStatus">No folder selected</small>
+                        <small id="storageLocationStatus">Server Database (SQLite)</small>
                     </div>
-                    <div style="display: flex; gap: 10px;">
-                        <button class="btn btn-secondary btn-small" onclick="selectStorageFolder()">Change Folder</button>
-                        <button class="btn btn-secondary btn-small" onclick="loadFromExistingFolder()">Load from Existing</button>
-                    </div>
+                    <span style="color: #4ecdc4;">✓ Active</span>
                 </div>
                 <div class="settings-row">
                     <div class="settings-label">
@@ -318,39 +292,31 @@
                         <input type="file" id="importBackupInput" accept=".json" style="display:none" onchange="importBackup(event)">
                     </div>
                 </div>
-                <div class="settings-row" id="reconnectFolderRow" style="display: none;">
-                    <div class="settings-label">
-                        Storage Folder
-                        <small>Re-select folder to enable auto-save</small>
-                    </div>
-                    <button class="btn btn-secondary" onclick="reconnectToFolder()">🔗 Reconnect to Folder</button>
-                </div>
+            </div>
 
-                <div class="settings-section">
-                    <h3>🔧 Data Management</h3>
-                    <div class="settings-row">
-                        <div class="settings-label">
-                            Rebuild Pedigrees
-                            <small>Recalculate all pedigree data from parent/child relationships</small>
-                        </div>
-                        <button class="btn btn-secondary" onclick="rebuildPedigrees()">🔄 Rebuild Pedigrees</button>
+            <div class="settings-section">
+                <h3>🔧 Data Management</h3>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Rebuild Pedigrees
+                        <small>Recalculate all pedigree data from parent/child relationships</small>
                     </div>
-                    <div class="settings-row">
-                        <div class="settings-label">
-                            Analyze Pedigrees
-                            <small>Find issues like missing parents, wrong sex, or circular references</small>
-                        </div>
-                        <button class="btn btn-secondary" onclick="analyzePedigrees()">🔍 Analyze Pedigrees</button>
+                    <button class="btn btn-secondary" onclick="rebuildPedigrees()">🔄 Rebuild Pedigrees</button>
+                </div>
+                <div class="settings-row">
+                    <div class="settings-label">
+                        Analyze Pedigrees
                     </div>
+                    <button class="btn btn-secondary" onclick="analyzePedigrees()">🔍 Analyze Pedigrees</button>
                 </div>
             </div>
 
             <div class="settings-section">
-                <h3>💾 Auto-Save</h3>
+                <h3>⏱️ Auto-Save to Server</h3>
                 <div class="settings-row">
                     <div class="settings-label">
                         Auto-Save Interval
-                        <small>Automatically save to filesystem at set interval (filesystem only)</small>
+                        <small>Automatically save data to server database</small>
                     </div>
                     <select class="filter-select" id="autoSaveInterval" onchange="updateSettings()">
                         <option value="0">Disabled</option>
@@ -481,7 +447,7 @@
                 <div class="settings-row">
                     <div class="settings-label">
                         Clear All Data
-                        <small>Remove all animals from local storage</small>
+                        <small>Remove all animals from the database</small>
                     </div>
                     <button class="btn btn-danger" onclick="clearAllData()">🗑️ Clear All</button>
                 </div>
@@ -658,6 +624,29 @@
             </div>
         </div>
     </div>
+
+    <nav class="bottom-nav" id="bottomNav">
+        <a class="bottom-nav-item active" data-page="home" onclick="navigateTo('home')">
+            <span class="bottom-nav-icon">🏠</span>
+            <span class="bottom-nav-label">Home</span>
+        </a>
+        <a class="bottom-nav-item" data-page="add" onclick="showAddModal(); updateBottomNav('home')">
+            <span class="bottom-nav-icon">➕</span>
+            <span class="bottom-nav-label">Add</span>
+        </a>
+        <a class="bottom-nav-item" data-page="search" onclick="navigateTo('search')">
+            <span class="bottom-nav-icon">🔍</span>
+            <span class="bottom-nav-label">Search</span>
+        </a>
+        <a class="bottom-nav-item" data-page="weight" onclick="navigateTo('weight')">
+            <span class="bottom-nav-icon">📊</span>
+            <span class="bottom-nav-label">Weights</span>
+        </a>
+        <a class="bottom-nav-item" data-page="settings" onclick="navigateTo('settings')">
+            <span class="bottom-nav-icon">⚙️</span>
+            <span class="bottom-nav-label">Settings</span>
+        </a>
+    </nav>
 
     <script src="app.js"></script>
 </div>
