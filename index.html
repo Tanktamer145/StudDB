@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sheep Pedigree Manager - Jembella Farm</title>
+    <!-- Backend API base. Uncomment and set this only when the frontend is served from a different origin than the Node server. -->
+    <!-- <meta name="api-base" content="http://<host>:3000"> -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
     <link rel="stylesheet" href="styles.css">
@@ -61,11 +63,13 @@
      * MAIN CONTENT AREA
      * Contains header, list view, detail view, and modals
      * ============================================================================ -->
-    <div class="main-content" id="mainContent">
+    <div class="main-content hidden" id="mainContent">
     <div class="container">
         <header>
             <h1>🐑 <span>Sheep Pedigree Manager</span></h1>
-            <div style="display: flex; gap: 10px;">
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <button class="btn btn-secondary" id="adminUsersBtn" onclick="showAdminPage()" style="display:none;">Users</button>
+                <button class="btn btn-secondary" id="logoutBtn" onclick="logout()" style="display:none;">Logout</button>
                 <button class="btn btn-secondary" onclick="navigateTo('settings')">⚙️ Settings</button>
                 <button class="btn btn-primary" onclick="showAddModal()">+ Add Animal</button>
             </div>
@@ -648,7 +652,51 @@
         </a>
     </nav>
 
-    <script src="app.js"></script>
-</div>
+    </div>
+    </div>
+
+    <div class="auth-page" id="authPage">
+        <div class="auth-panel" id="loginPanel">
+            <h2>Sheep Pedigree Login</h2>
+            <p>Sign in to access the pedigree manager.</p>
+            <div id="authError" class="auth-error"></div>
+            <input type="text" id="authUsername" class="auth-input" placeholder="Username">
+            <input type="password" id="authPassword" class="auth-input" placeholder="Password">
+            <button class="btn btn-primary auth-button" onclick="login()">Login</button>
+            <div class="auth-actions">
+                <button class="btn btn-secondary" onclick="showRegistration()">Register Admin</button>
+            </div>
+            <p class="auth-note">If this is the first user, register will create the initial admin account.</p>
+        </div>
+
+        <div class="auth-panel hidden" id="registerPanel">
+            <h2>Register New User</h2>
+            <p>Create a new user account. Admins can register other users.</p>
+            <div id="registerError" class="auth-error"></div>
+            <input type="text" id="registerUsername" class="auth-input" placeholder="Username">
+            <input type="password" id="registerPassword" class="auth-input" placeholder="Password">
+            <select id="registerRole" class="auth-select">
+                <option value="user">User</option>
+                <option value="admin">Admin</option>
+            </select>
+            <button class="btn btn-primary auth-button" onclick="registerUser()">Register</button>
+            <button class="btn btn-secondary auth-button" onclick="showLogin()">Back to Login</button>
+        </div>
+
+        <div class="auth-panel hidden" id="adminPanel">
+            <h2>Admin User Management</h2>
+            <p>Reset passwords or create new users.</p>
+            <div id="adminError" class="auth-error"></div>
+            <div style="margin-bottom: 16px; display: flex; gap: 10px; flex-wrap: wrap;">
+                <button class="btn btn-primary auth-button" onclick="loadUsers()">Refresh User List</button>
+                <button class="btn btn-secondary auth-button" onclick="showRegistration()">Register User</button>
+            </div>
+            <div id="userList"></div>
+            <div class="auth-actions">
+                <button class="btn btn-secondary auth-button" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </div>
+    <script src="app.js?cachebust=20260807"></script>
 </body>
 </html>

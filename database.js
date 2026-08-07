@@ -30,10 +30,74 @@ const SETTINGS_DEFAULTS = {
   autoSaveInterval: 5
 };
 
+const USER_COLUMNS = ['username', 'passwordHash', 'role', 'createdAt', 'updatedAt'];
+
 function saveDb(db) {
   const data = db.export();
   const buffer = Buffer.from(data);
   fs.writeFileSync(DB_PATH, buffer);
+}
+
+function createUsersTable(db) {
+  const userCols = USER_COLUMNS.map(c => `"${c}" TEXT`).join(', ');
+  db.run(`CREATE TABLE IF NOT EXISTS users (${userCols})`);
+}
+
+function rowToUser(row) {
+  return {
+    username: row.username || '',
+    passwordHash: row.passwordHash || '',
+    role: row.role || 'user',
+    createdAt: row.createdAt || '',
+    updatedAt: row.updatedAt || ''
+  };
+}
+
+function userToRow(user) {
+  const row = {};
+  for (const col of USER_COLUMNS) {
+    row[col] = user[col] !== undefined && user[col] !== null ? String(user[col]) : '';
+  }
+  return row;
+}
+
+function getAllUsers(db) {
+  const results = db.exec('SELECT * FROM users');
+  if (results.length === 0) return [];
+  const { columns, values } = results[0];
+  return values.map(row => {
+    const obj = {};
+    columns.forEach((col, i) => {
+      obj[col] = row[i];
+    });
+    return rowToUser(obj);
+  });
+}
+
+function getUserByUsername(db, username) {
+  const escaped = username.replace(/'/g, "''");
+  const results = db.exec(`SELECT * FROM users WHERE username = '${escaped}'`);
+  if (results.length === 0 || results[0].values.length === 0) return null;
+  const { columns, values } = results[0];
+  const obj = {};
+  columns.forEach((col, i) => {
+    obj[col] = values[0][i];
+  });
+  return rowToUser(obj);
+}
+
+function insertUser(db, user) {
+  const data = userToRow(user);
+  const cols = USER_COLUMNS.map(c => `"${c}"`).join(', ');
+  const vals = USER_COLUMNS.map(c => `'${String(data[c] || '').replace(/'/g, "''")}'`).join(', ');
+  db.run(`INSERT INTO users (${cols}) VALUES (${vals})`);
+}
+
+function updateUserPassword(db, username, passwordHash, role) {
+  const escaped = username.replace(/'/g, "''");
+  const updatedAt = new Date().toISOString().replace(/'/g, "''");
+  const roleUpdate = role ? `, role = '${role.replace(/'/g, "''")}'` : '';
+  db.run(`UPDATE users SET passwordHash = '${passwordHash.replace(/'/g, "''")}'${roleUpdate}, updatedAt = '${updatedAt}' WHERE username = '${escaped}'`);
 }
 
 function loadOrCreateDb(SQL) {
@@ -51,6 +115,7 @@ function createTables(db) {
   const animalCols = ANIMAL_COLUMNS.map(c => `"${c}" TEXT`).join(', ');
   db.run(`CREATE TABLE IF NOT EXISTS animals (${animalCols})`);
   db.run(`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)`);
+  createUsersTable(db);
 }
 
 let ready = null;
@@ -61,6 +126,7 @@ async function initDB() {
     const SQL = await initSqlJs();
     const db = loadOrCreateDb(SQL);
     createTables(db);
+
     saveDb(db);
     db.close();
     return { SQL, dbPath: DB_PATH };
@@ -154,6 +220,16 @@ function replaceAllAnimals(db, animals) {
   }
 }
 
+function replaceAllUsers(db, users) {
+  db.run('DELETE FROM users');
+  const cols = USER_COLUMNS.map(c => `"${c}"`).join(', ');
+  for (const u of users) {
+    const data = userToRow(u);
+    const vals = USER_COLUMNS.map(c => `'${String(data[c] || '').replace(/'/g, "''")}'`).join(', ');
+    db.run(`INSERT INTO users (${cols}) VALUES (${vals})`);
+  }
+}
+
 function rowToAnimal(row) {
   const animal = {};
   for (const col of ANIMAL_COLUMNS) {
@@ -195,4 +271,20 @@ async function withDb(fn) {
   }
 }
 
-module.exports = { initDB, withDb, getAllAnimals, getAnimalById, upsertAnimal, deleteAnimalById, deleteAllAnimals, getSettings, saveSettings, replaceAllAnimals };
+module.exports = {
+  initDB,
+  withDb,
+  getAllAnimals,
+  getAnimalById,
+  upsertAnimal,
+  deleteAnimalById,
+  deleteAllAnimals,
+  getSettings,
+  saveSettings,
+  replaceAllAnimals,
+  getAllUsers,
+  getUserByUsername,
+  insertUser,
+  updateUserPassword,
+  replaceAllUsers
+};

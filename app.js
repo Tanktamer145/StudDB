@@ -3,7 +3,18 @@
         // Main data store and UI state variables
         // ============================================================================
 
-        const API_BASE = window.location.origin;
+        const DEFAULT_API_BASE = window.location.origin;
+        const configuredApiBase = window.API_BASE || document.querySelector('meta[name="api-base"]')?.content?.trim();
+        const API_BASE = configuredApiBase || DEFAULT_API_BASE;
+        console.info('Using API_BASE:', API_BASE);
+
+        async function apiFetch(path, options = {}) {
+            const url = path.startsWith('http://') || path.startsWith('https://') ? path : new URL(path, API_BASE).toString();
+            return fetch(url, {
+                credentials: 'include',
+                ...options
+            });
+        }
 
         // Main data array - stores all animal records from server
         let animals = [];
@@ -31,7 +42,251 @@
         
         // Auto-save interval timer
         let autoSaveTimer = null;
+        let currentUser = null;
         
+        function showAuthPage(panelId = 'loginPanel') {
+            document.getElementById('authPage').classList.remove('hidden');
+            document.getElementById('mainContent').classList.add('hidden');
+            ['loginPanel', 'registerPanel', 'adminPanel'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+            document.getElementById(panelId).classList.remove('hidden');
+            clearAuthErrors();
+        }
+
+        function closeAuthPage() {
+            document.getElementById('authPage').classList.add('hidden');
+            document.getElementById('mainContent').classList.remove('hidden');
+        }
+
+        function setLoginError(message) {
+            const el = document.getElementById('authError');
+            if (el) el.textContent = message;
+        }
+
+        function setRegisterError(message) {
+            const el = document.getElementById('registerError');
+            if (el) el.textContent = message;
+        }
+
+        function setAdminError(message) {
+            const el = document.getElementById('adminError');
+            if (el) el.textContent = message;
+        }
+
+        function clearAuthErrors() {
+            setLoginError('');
+            setRegisterError('');
+            setAdminError('');
+        }
+
+        function showLogin() {
+            showAuthPage('loginPanel');
+        }
+
+        function showRegistration() {
+            showAuthPage('registerPanel');
+        }
+
+        function showAdminPage() {
+            if (!currentUser || currentUser.role !== 'admin') {
+                showToast('Admin access required', 'error');
+                return;
+            }
+            showAuthPage('adminPanel');
+            loadUsers();
+        }
+
+        async function checkAuth() {
+            try {
+                const res = await apiFetch('/api/auth/me');
+                if (!res.ok) return false;
+                currentUser = await res.json();
+                return true;
+            } catch (err) {
+                console.error('Auth check failed:', err);
+                return false;
+            }
+        }
+
+        function updateAuthButtons() {
+            const adminBtn = document.getElementById('adminUsersBtn');
+            const logoutBtn = document.getElementById('logoutBtn');
+            if (adminBtn) {
+                adminBtn.style.display = currentUser && currentUser.role === 'admin' ? 'inline-flex' : 'none';
+            }
+            if (logoutBtn) {
+                logoutBtn.style.display = currentUser ? 'inline-flex' : 'none';
+            }
+        }
+
+        async function initializeApp() {
+            showAuthPage('loginPanel');
+            const authenticated = await checkAuth();
+            updateAuthButtons();
+            if (authenticated) {
+                closeAuthPage();
+                await initializeData();
+                loadSettings();
+                renderAnimalList();
+                startAutoSave();
+            } else {
+                showLogin();
+            }
+        }
+
+        async function login() {
+            clearAuthErrors();
+            const username = document.getElementById('authUsername').value.trim();
+            const password = document.getElementById('authPassword').value.trim();
+            if (!username || !password) {
+                setLoginError('Username and password are required');
+                return;
+            }
+
+            try {
+                const res = await apiFetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                if (!res.ok) {
+                    const error = await res.json().catch(() => ({}));
+                    setLoginError(error.error || 'Login failed');
+                    return;
+                }
+
+                currentUser = await res.json();
+                updateAuthButtons();
+                closeAuthPage();
+                await initializeData();
+                loadSettings();
+                renderAnimalList();
+                startAutoSave();
+            } catch (err) {
+                console.error('Login failed:', err);
+                setLoginError('Login failed');
+            }
+        }
+
+        async function registerUser() {
+            clearAuthErrors();
+            const username = document.getElementById('registerUsername').value.trim();
+            const password = document.getElementById('registerPassword').value.trim();
+            const role = document.getElementById('registerRole').value;
+            if (!username || !password) {
+                setRegisterError('Username and password are required');
+                return;
+            }
+
+            try {
+                const res = await apiFetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password, role })
+                });
+
+                const data = await res.json();
+                if (!res.ok) {
+                    setRegisterError(data.error || 'Registration failed');
+                    return;
+                }
+
+                if (!currentUser) {
+                    const loginRes = await apiFetch('/api/auth/login', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ username, password })
+                    });
+                    if (!loginRes.ok) {
+                        const loginData = await loginRes.json().catch(() => ({}));
+                        setRegisterError(loginData.error || 'Registration succeeded but login failed');
+                        return;
+                    }
+                    currentUser = await loginRes.json();
+                    updateAuthButtons();
+                    closeAuthPage();
+                    await initializeData();
+                    loadSettings();
+                    renderAnimalList();
+                    startAutoSave();
+                    showToast('Admin user created and logged in', 'success');
+                    return;
+                }
+
+                showToast('User registered successfully', 'success');
+                showAdminPage();
+            } catch (err) {
+                console.error('Registration failed:', err);
+                setRegisterError('Registration failed');
+            }
+        }
+
+        async function loadUsers() {
+            setAdminError('');
+            try {
+                const res = await apiFetch('/api/auth/users');
+                if (!res.ok) {
+                    if (res.status === 401) {
+                        showLogin();
+                        return;
+                    }
+                    setAdminError('Failed to load users');
+                    return;
+                }
+                const users = await res.json();
+                const listHtml = users.map(user => `
+                    <div class="auth-user-row">
+                        <div class="auth-user-info">
+                            <strong>${user.username}</strong> <span>(${user.role})</span>
+                            <div class="auth-user-meta">Created: ${new Date(user.createdAt).toLocaleString()} | Updated: ${new Date(user.updatedAt).toLocaleString()}</div>
+                        </div>
+                        <div class="auth-user-actions">
+                            <button class="btn btn-secondary btn-small" onclick="resetUserPassword('${user.username}')">Reset Password</button>
+                        </div>
+                    </div>
+                `).join('');
+                document.getElementById('userList').innerHTML = listHtml || '<p style="color:#b0b0b0;">No users found</p>';
+            } catch (err) {
+                console.error('Load users failed:', err);
+                setAdminError('Failed to load users');
+            }
+        }
+
+        async function resetUserPassword(username) {
+            const newPassword = prompt(`Enter new password for ${username}:`);
+            if (!newPassword) return;
+            try {
+                const res = await apiFetch('/api/auth/reset-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, newPassword })
+                });
+                if (!res.ok) {
+                    const data = await res.json().catch(() => ({}));
+                    setAdminError(data.error || 'Password reset failed');
+                    return;
+                }
+                showToast(`Password reset for ${username}`, 'success');
+            } catch (err) {
+                console.error('Password reset failed:', err);
+                setAdminError('Password reset failed');
+            }
+        }
+
+        async function logout() {
+            try {
+                await apiFetch('/api/auth/logout', { method: 'POST' });
+            } catch (err) {
+                console.error('Logout failed:', err);
+            }
+            currentUser = null;
+            updateAuthButtons();
+            showLogin();
+        }
+
         // Google Sheets CSV export URL for data import
         const GOOGLE_SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/11DIZEbJ9bTTW5y9HF_cXX8JOtCY8NWAsvQN4Oi_ggig/export?format=csv&gid=758460766';
 
@@ -45,7 +300,7 @@
 
         async function saveToStorage() {
             try {
-                const res = await fetch(`${API_BASE}/api/animals`, {
+                const res = await apiFetch('/api/animals', {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(animals)
@@ -59,7 +314,7 @@
 
         async function saveSettings() {
             try {
-                const res = await fetch(`${API_BASE}/api/settings`, {
+                const res = await apiFetch('/api/settings', {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(settings)
@@ -73,7 +328,7 @@
 
         async function loadAnimalsFromServer() {
             try {
-                const res = await fetch(`${API_BASE}/api/animals`);
+                const res = await apiFetch('/api/animals');
                 if (res.ok) {
                     animals = await res.json();
                 }
@@ -84,7 +339,7 @@
 
         async function loadSettingsFromServer() {
             try {
-                const res = await fetch(`${API_BASE}/api/settings`);
+                const res = await apiFetch('/api/settings');
                 if (res.ok) {
                     const serverSettings = await res.json();
                     settings = { ...settings, ...serverSettings };
@@ -145,7 +400,7 @@
 
         async function exportBackup() {
             try {
-                const res = await fetch(`${API_BASE}/api/export`);
+                const res = await apiFetch('/api/export');
                 const data = await res.json();
                 
                 const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -173,7 +428,7 @@
                 const text = await file.text();
                 const data = JSON.parse(text);
                 
-                const res = await fetch(`${API_BASE}/api/import`, {
+                const res = await apiFetch('/api/import', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(data)
@@ -1700,7 +1955,7 @@
             if (!confirm(' REALLY - All data will be permanently deleted!')) return;
             
             try {
-                await fetch(`${API_BASE}/api/animals`, { method: 'DELETE' });
+                await apiFetch('/api/animals', { method: 'DELETE' });
                 animals = [];
                 filteredAnimals = [];
                 renderAnimalList();
@@ -1817,7 +2072,7 @@
             if (!confirm(' FINAL WARNING: Everything will be lost!')) return;
             
             try {
-                await fetch(`${API_BASE}/api/animals`, { method: 'DELETE' });
+                await apiFetch('/api/animals', { method: 'DELETE' });
                 animals = [];
                 filteredAnimals = [];
                 settings = {
@@ -2740,12 +2995,17 @@
         // APP STARTUP
         // Initialize settings, load data, and render initial view
         // ============================================================================
-        
-        initializeData().then(() => {
-            loadSettings();
-            renderAnimalList();
-            startAutoSave();
-        });
+
+        window.showLogin = showLogin;
+        window.showRegistration = showRegistration;
+        window.showAdminPage = showAdminPage;
+        window.login = login;
+        window.registerUser = registerUser;
+        window.logout = logout;
+        window.loadUsers = loadUsers;
+        window.resetUserPassword = resetUserPassword;
+
+        initializeApp();
 
         document.getElementById('searchInput').value = '';
         document.getElementById('filterSelect').value = settings.defaultFilter;

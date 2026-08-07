@@ -1,14 +1,48 @@
 const express = require('express');
 const path = require('path');
-const { withDb, getAllAnimals, getAnimalById, upsertAnimal, deleteAnimalById, deleteAllAnimals, getSettings, saveSettings, replaceAllAnimals } = require('./database');
+const session = require('express-session');
+const bcrypt = require('bcryptjs');
+const { withDb, getAllAnimals, getAnimalById, upsertAnimal, deleteAnimalById, deleteAllAnimals, getSettings, saveSettings, replaceAllAnimals, getUserByUsername, insertUser, updateUserPassword, getAllUsers, replaceAllUsers } = require('./database');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(express.json({ limit: '50mb' }));
+app.use(session({
+  secret: process.env.SESSION_SECRET || 'replace-this-secret',
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true,
+    maxAge: 24 * 60 * 60 * 1000
+  }
+}));
 
-// Serve static files
-app.use(express.static(path.join(__dirname)));
+// Enable CORS for browser clients accessing this API from other origins
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+  } else {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(204);
+  }
+  next();
+});
+
+// Serve static files without browser caching so updated frontend files are always loaded
+app.use(express.static(path.join(__dirname), {
+  etag: false,
+  maxAge: 0,
+  setHeaders: (res, filePath) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  }
+}));
 
 // Initialize database (async)
 let dbReady = false;
@@ -29,6 +63,124 @@ app.use((req, res, next) => {
   }
   next();
 });
+
+function ensureAuthenticated(req, res, next) {
+  if (req.session && req.session.user) {
+    return next();
+  }
+  res.status(401).json({ error: 'Unauthorized' });
+}
+
+function ensureAdmin(req, res, next) {
+  if (req.session && req.session.user && req.session.user.role === 'admin') {
+    return next();
+  }
+  res.status(403).json({ error: 'Admin access required' });
+}
+
+app.post('/api/auth/login', async (req, res) => {
+  try {
+    const { username, password } = req.body;
+    if (!username || !password) {
+      return res.status(400).json({ error: 'Username and password are required' });
+    }
+    const user = await withDb(db => getUserByUsername(db, username));
+    if (!user) return res.status(401).json({ error: 'Invalid credentials' });
+    const valid = bcrypt.compareSync(password, user.passwordHash);
+    if (!valid) return res.status(401).json({ error: 'Invalid credentials' });
+    req.session.user = { username: user.username, role: user.role };
+    res.json({ username: user.username, role: user.role });
+  } catch (err) {
+    console.error('Login error:', err);
+    res.status(500).json({ error: 'Login failed' });
+  }
+});
+
+app.post('/api/auth/logout', (req, res) => {
+  if (req.session) {
+    req.session.destroy(() => {
+      res.json({ success: true });
+    });
+  } else {
+    res.json({ success: true });
+  }
+});
+
+app.get('/api/auth/me', (req, res) => {
+  if (req.session && req.session.user) {
+    return res.json(req.session.user);
+  }
+  res.status(401).json({ error: 'Unauthorized' });
+});
+
+app.post('/api/auth/register', async (req, res) => {
+  try {
+    const { username, password, role } = req.body;
+    if (!username || !password) {
+      return res.status(400).json({ error: 'Username and password are required' });
+    }
+    const users = await withDb(db => getAllUsers(db));
+    const activeUsers = users.filter(u => u.passwordHash && u.passwordHash.trim() !== '');
+    const isFirstUser = activeUsers.length === 0;
+    if (!isFirstUser) {
+      if (!req.session || !req.session.user || req.session.user.role !== 'admin') {
+        return res.status(403).json({ error: 'Admin access required' });
+      }
+    }
+    const existing = await withDb(db => getUserByUsername(db, username));
+    const hash = bcrypt.hashSync(password, 10);
+    const assignedRole = isFirstUser ? 'admin' : (role === 'admin' ? 'admin' : 'user');
+
+    if (existing) {
+      if (existing.passwordHash && existing.passwordHash.trim() !== '') {
+        return res.status(409).json({ error: 'Username already exists' });
+      }
+      await withDb(db => updateUserPassword(db, username, hash, assignedRole));
+      return res.json({ success: true, firstUser: isFirstUser });
+    }
+
+    await withDb(db => insertUser(db, {
+      username,
+      passwordHash: hash,
+      role: assignedRole,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    }));
+    res.json({ success: true, firstUser: isFirstUser });
+  } catch (err) {
+    console.error('Register error:', err);
+    res.status(500).json({ error: 'Registration failed' });
+  }
+});
+
+app.post('/api/auth/reset-password', ensureAuthenticated, ensureAdmin, async (req, res) => {
+  try {
+    const { username, newPassword } = req.body;
+    if (!username || !newPassword) {
+      return res.status(400).json({ error: 'Username and new password are required' });
+    }
+    const user = await withDb(db => getUserByUsername(db, username));
+    if (!user) return res.status(404).json({ error: 'User not found' });
+    const hash = bcrypt.hashSync(newPassword, 10);
+    await withDb(db => updateUserPassword(db, username, hash));
+    res.json({ success: true });
+  } catch (err) {
+    console.error('Reset password error:', err);
+    res.status(500).json({ error: 'Password reset failed' });
+  }
+});
+
+app.get('/api/auth/users', ensureAuthenticated, ensureAdmin, async (req, res) => {
+  try {
+    const users = await withDb(db => getAllUsers(db));
+    res.json(users.map(u => ({ username: u.username, role: u.role, createdAt: u.createdAt, updatedAt: u.updatedAt })));
+  } catch (err) {
+    console.error('Error getting users:', err);
+    res.status(500).json({ error: 'Failed to get users' });
+  }
+});
+
+app.use('/api', ensureAuthenticated);
 
 // ===== ANIMALS API =====
 
@@ -176,7 +328,8 @@ app.get('/api/stats', async (req, res) => {
 });
 
 // Start server
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`Sheep Pedigree Manager server running at http://localhost:${PORT}`);
+  console.log(`Accessible on the LAN at http://<your-ip>:${PORT}`);
   console.log(`Open your browser to http://localhost:${PORT}`);
 });
